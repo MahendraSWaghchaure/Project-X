@@ -1,11 +1,13 @@
 package com.projectx.tracking.service;
 
+import com.projectx.common.exception.ResourceNotFoundException;
 import com.projectx.people.domain.Child;
 import com.projectx.people.repo.ChildRepository;
 import com.projectx.tracking.domain.Trip;
 import com.projectx.tracking.dto.TripManifestEntry;
 import com.projectx.tracking.repo.ChildAbsenceRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,21 @@ public class TripManifestService {
         return childRepository.findByRouteId(trip.getRouteId()).stream()
                 .map(child -> toEntry(child, trip))
                 .toList();
+    }
+
+    /**
+     * A driver viewing their own trip's manifest may fetch a child's photo to visually confirm
+     * them at pickup - reuses the exact same authorization (findAndAuthorizeAsDriverOrSchoolAdmin)
+     * and manifest scoping (child must be on this trip's route) as getManifest() above, rather
+     * than inventing a new rule.
+     */
+    public Child getChildPhoto(Long tripId, Long childId) {
+        Trip trip = tripService.findAndAuthorizeAsDriverOrSchoolAdmin(tripId);
+        Child child = childRepository.findById(childId).orElseThrow(() -> ResourceNotFoundException.of("Child", childId));
+        if (!Objects.equals(child.getRouteId(), trip.getRouteId())) {
+            throw ResourceNotFoundException.of("Child", childId);
+        }
+        return child;
     }
 
     private TripManifestEntry toEntry(Child child, Trip trip) {

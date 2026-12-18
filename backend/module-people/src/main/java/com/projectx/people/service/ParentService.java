@@ -21,6 +21,7 @@ import org.locationtech.jts.geom.Point;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional
@@ -73,6 +74,26 @@ public class ParentService {
     @Transactional(readOnly = true)
     public ParentResponse getMyProfile() {
         return toResponse(findByUserIdOrThrow(CurrentUserContext.get().userId()));
+    }
+
+    /** Upload/replace the caller's own profile photo. Real image validation happens in PhotoValidator, not here. */
+    public ParentResponse uploadMyPhoto(MultipartFile file) {
+        ParentProfile profile = findByUserIdOrThrow(CurrentUserContext.get().userId());
+        PhotoValidator.ValidatedPhoto validated = PhotoValidator.validate(file);
+        profile.setPhoto(validated.data(), validated.contentType());
+        return toResponse(profile);
+    }
+
+    public ParentResponse removeMyPhoto() {
+        ParentProfile profile = findByUserIdOrThrow(CurrentUserContext.get().userId());
+        profile.clearPhoto();
+        return toResponse(profile);
+    }
+
+    /** Returns the entity (not the DTO) so the controller can stream the raw bytes with the right Content-Type. */
+    @Transactional(readOnly = true)
+    public ParentProfile getMyPhotoEntity() {
+        return findByUserIdOrThrow(CurrentUserContext.get().userId());
     }
 
     @Transactional(readOnly = true)
