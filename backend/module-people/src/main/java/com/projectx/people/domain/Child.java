@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
 
 /** routeId/insurancePolicyId are cross-module id references (module-school / module-insurance), no FK. */
@@ -64,6 +65,15 @@ public class Child extends Auditable {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private ChildStatus status = ChildStatus.ACTIVE;
+
+    @Column(name = "photo_data")
+    private byte[] photoData;
+
+    @Column(name = "photo_content_type", length = 32)
+    private String photoContentType;
+
+    @Column(name = "photo_updated_at")
+    private Instant photoUpdatedAt;
 
     protected Child() {
     }
@@ -166,5 +176,29 @@ public class Child extends Auditable {
 
     public void setStatus(ChildStatus status) {
         this.status = status;
+    }
+
+    public byte[] getPhotoData() {
+        return photoData;
+    }
+
+    public String getPhotoContentType() {
+        return photoContentType;
+    }
+
+    public Instant getPhotoUpdatedAt() {
+        return photoUpdatedAt;
+    }
+
+    public void setPhoto(byte[] photoData, String photoContentType) {
+        this.photoData = photoData;
+        this.photoContentType = photoContentType;
+        this.photoUpdatedAt = Instant.now();
+    }
+
+    public void clearPhoto() {
+        this.photoData = null;
+        this.photoContentType = null;
+        this.photoUpdatedAt = null;
     }
 }

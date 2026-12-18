@@ -7,6 +7,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import org.locationtech.jts.geom.Point;
 
 /**
@@ -41,6 +42,15 @@ public class ParentProfile extends Auditable {
 
     @Column(name = "home_location", columnDefinition = "geometry(Point,4326)")
     private Point homeLocation;
+
+    @Column(name = "photo_data")
+    private byte[] photoData;
+
+    @Column(name = "photo_content_type", length = 32)
+    private String photoContentType;
+
+    @Column(name = "photo_updated_at")
+    private Instant photoUpdatedAt;
 
     protected ParentProfile() {
     }
@@ -90,5 +100,29 @@ public class ParentProfile extends Auditable {
         this.phone = phone;
         this.address = address;
         this.homeLocation = homeLocation;
+    }
+
+    public byte[] getPhotoData() {
+        return photoData;
+    }
+
+    public String getPhotoContentType() {
+        return photoContentType;
+    }
+
+    public Instant getPhotoUpdatedAt() {
+        return photoUpdatedAt;
+    }
+
+    public void setPhoto(byte[] photoData, String photoContentType) {
+        this.photoData = photoData;
+        this.photoContentType = photoContentType;
+        this.photoUpdatedAt = Instant.now();
+    }
+
+    public void clearPhoto() {
+        this.photoData = null;
+        this.photoContentType = null;
+        this.photoUpdatedAt = null;
     }
 }

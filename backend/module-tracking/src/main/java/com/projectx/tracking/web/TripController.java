@@ -1,6 +1,8 @@
 package com.projectx.tracking.web;
 
+import com.projectx.common.exception.ResourceNotFoundException;
 import com.projectx.common.web.ApiResponse;
+import com.projectx.people.domain.Child;
 import com.projectx.tracking.domain.TripDirection;
 import com.projectx.tracking.dto.CreateTripRequest;
 import com.projectx.tracking.dto.TripManifestEntry;
@@ -12,6 +14,8 @@ import java.time.LocalDate;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -81,6 +85,19 @@ public class TripController {
     @PreAuthorize("hasAnyRole('PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'DRIVER')")
     public ApiResponse<List<TripManifestEntry>> getManifest(@PathVariable Long tripId) {
         return ApiResponse.ok(tripManifestService.getManifest(tripId));
+    }
+
+    /** Lets a driver visually confirm a child at pickup from their own trip's manifest - scoped exactly like getManifest() above. */
+    @GetMapping("/trips/{tripId}/children/{childId}/photo")
+    @PreAuthorize("hasAnyRole('PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'DRIVER')")
+    public ResponseEntity<byte[]> getChildPhotoForTrip(@PathVariable Long tripId, @PathVariable Long childId) {
+        Child child = tripManifestService.getChildPhoto(tripId, childId);
+        if (child.getPhotoData() == null) {
+            throw new ResourceNotFoundException("No photo set");
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(child.getPhotoContentType()))
+                .body(child.getPhotoData());
     }
 
     @GetMapping("/parents/me/children/{childId}/trips/today")

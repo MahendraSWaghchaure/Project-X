@@ -1,7 +1,9 @@
 package com.projectx.people.web;
 
+import com.projectx.common.exception.ResourceNotFoundException;
 import com.projectx.common.web.ApiResponse;
 import com.projectx.common.web.PageResponse;
+import com.projectx.people.domain.Child;
 import com.projectx.people.dto.AssignChildRouteStopRequest;
 import com.projectx.people.dto.ChildDriverResponse;
 import com.projectx.people.dto.ChildResponse;
@@ -18,6 +20,8 @@ import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,8 +31,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 public class ChildController {
@@ -151,5 +157,43 @@ public class ChildController {
     public ApiResponse<ChildResponse> updateChildAsParent(@PathVariable Long childId,
                                                             @Valid @RequestBody UpdateChildRequest request) {
         return ApiResponse.ok(childService.updateChildAsParent(childId, request));
+    }
+
+    @PostMapping(value = "/parents/me/children/{childId}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('PARENT')")
+    public ApiResponse<ChildResponse> uploadMyChildPhoto(@PathVariable Long childId, @RequestParam("file") MultipartFile file) {
+        return ApiResponse.ok(childService.uploadMyChildPhoto(childId, file));
+    }
+
+    @DeleteMapping("/parents/me/children/{childId}/photo")
+    @PreAuthorize("hasRole('PARENT')")
+    public ApiResponse<ChildResponse> deleteMyChildPhoto(@PathVariable Long childId) {
+        return ApiResponse.ok(childService.removeMyChildPhoto(childId));
+    }
+
+    /** Raw image bytes, never inline JSON - guardian-checked the same way every other parent read of this child is. */
+    @GetMapping("/parents/me/children/{childId}/photo")
+    @PreAuthorize("hasRole('PARENT')")
+    public ResponseEntity<byte[]> getMyChildPhoto(@PathVariable Long childId) {
+        return photoResponse(childService.getMyChildPhotoEntity(childId));
+    }
+
+    /**
+     * Same read access school staff already have to child data elsewhere (SCHOOL_ADMIN/TEACHER,
+     * tenant-checked via CurrentUserContext.requireSchoolAccess in ChildService).
+     */
+    @GetMapping("/schools/{schoolId}/children/{childId}/photo")
+    @PreAuthorize("hasAnyRole('PLATFORM_ADMIN', 'SCHOOL_ADMIN', 'TEACHER')")
+    public ResponseEntity<byte[]> getChildPhotoForSchoolStaff(@PathVariable Long schoolId, @PathVariable Long childId) {
+        return photoResponse(childService.getChildPhotoEntityForSchoolStaff(schoolId, childId));
+    }
+
+    private ResponseEntity<byte[]> photoResponse(Child child) {
+        if (child.getPhotoData() == null) {
+            throw new ResourceNotFoundException("No photo set");
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(child.getPhotoContentType()))
+                .body(child.getPhotoData());
     }
 }

@@ -44,6 +44,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional
@@ -327,6 +328,42 @@ public class ChildService {
         Child child = findWithinSchool(schoolId, childId);
         child.setInsurancePolicyId(insurancePolicyId);
         return ChildResponse.from(child);
+    }
+
+    /** Upload/replace a child's photo - caller must be one of the child's (unlimited) guardians, never re-derived outside GuardianAccessService. */
+    public ChildResponse uploadMyChildPhoto(Long childId, MultipartFile file) {
+        Child child = findAsGuardian(childId);
+        PhotoValidator.ValidatedPhoto validated = PhotoValidator.validate(file);
+        child.setPhoto(validated.data(), validated.contentType());
+        return ChildResponse.from(child);
+    }
+
+    public ChildResponse removeMyChildPhoto(Long childId) {
+        Child child = findAsGuardian(childId);
+        child.clearPhoto();
+        return ChildResponse.from(child);
+    }
+
+    /** Returns the entity (not the DTO) so the controller can stream the raw bytes with the right Content-Type. */
+    @Transactional(readOnly = true)
+    public Child getMyChildPhotoEntity(Long childId) {
+        return findAsGuardian(childId);
+    }
+
+    /** Same tenant check school staff already use elsewhere on child data (SCHOOL_ADMIN/TEACHER, requireSchoolAccess). */
+    @Transactional(readOnly = true)
+    public Child getChildPhotoEntityForSchoolStaff(Long schoolId, Long childId) {
+        CurrentUserContext.requireSchoolAccess(schoolId);
+        return findWithinSchool(schoolId, childId);
+    }
+
+    private Child findAsGuardian(Long childId) {
+        ParentProfile parent = parentService.findByUserIdOrThrow(CurrentUserContext.get().userId());
+        Child child = childRepository.findById(childId).orElseThrow(() -> ResourceNotFoundException.of("Child", childId));
+        if (!guardianAccessService.isGuardian(child, parent.getId())) {
+            throw new ForbiddenOperationException("Not a guardian of this child");
+        }
+        return child;
     }
 
     private Child findWithinSchool(Long schoolId, Long childId) {

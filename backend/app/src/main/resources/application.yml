@@ -57,6 +57,14 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+  servlet:
+    multipart:
+      # Profile-photo uploads (parents/children). The real 3MB cap is enforced in PhotoValidator
+      # with a clear 400 error; these are set a little above that so a normal 3MB-or-under photo
+      # always reaches that check instead of being rejected earlier by a generic Spring error.
+      max-file-size: 4MB
+      max-request-size: 5MB
+
   mail:
     host: ${SMTP_HOST:}
     port: ${SMTP_PORT:587}
