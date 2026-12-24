@@ -17,6 +17,8 @@ import com.projectx.people.dto.InviteParentResponse;
 import com.projectx.people.dto.ParentResponse;
 import com.projectx.people.repo.ParentProfileRepository;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.locationtech.jts.geom.Point;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -96,10 +98,19 @@ public class ParentService {
         return findByUserIdOrThrow(CurrentUserContext.get().userId());
     }
 
+    /** Batches the UserAccount lookups (1 query total, not per parent) - same technique as VehicleService.listVehicles. */
     @Transactional(readOnly = true)
     public List<ParentResponse> listParentsForSchool(Long schoolId) {
         CurrentUserContext.requireSchoolAccess(schoolId);
-        return parentProfileRepository.findByInvitedBySchoolId(schoolId).stream().map(this::toResponse).toList();
+        List<ParentProfile> parents = parentProfileRepository.findByInvitedBySchoolId(schoolId);
+        Map<Long, UserAccount> accountsByUserId = userAccountRepository
+                .findAllById(parents.stream().map(ParentProfile::getUserId).toList())
+                .stream()
+                .collect(Collectors.toMap(UserAccount::getId, account -> account));
+        return parents.stream()
+                .filter(parent -> accountsByUserId.containsKey(parent.getUserId()))
+                .map(parent -> ParentResponse.from(parent, accountsByUserId.get(parent.getUserId())))
+                .toList();
     }
 
     /** "Delete" from the school admin's perspective - disabling the login keeps the parent/child/trip history intact and is reversible. */

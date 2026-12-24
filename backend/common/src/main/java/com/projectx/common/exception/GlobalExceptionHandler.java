@@ -80,6 +80,21 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.BAD_REQUEST, "BAD_REQUEST", ex.getMessage());
     }
 
+    /**
+     * A service throws this for an anticipated business-rule precondition that isn't met yet (e.g.
+     * ChildService.autoAssignRoute's "parent hasn't set a home location", Trip's "must be SCHEDULED
+     * to start", TripService's "route has no vehicle/driver assigned yet") - a normal, expected
+     * condition, not a server fault. Without this handler it fell through to the generic 500 below,
+     * indistinguishable from a real crash in logs/monitoring and with no actionable code for the
+     * frontend. The genuinely unrecoverable IllegalStateExceptions in this codebase (JwtKeyConfig,
+     * PemKeyLoader, key-hashing setup) throw at application startup, before any request reaches this
+     * handler, so this mapping only ever sees the request-time, business-rule case.
+     */
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalState(IllegalStateException ex) {
+        return respond(HttpStatus.CONFLICT, "CONFLICT", ex.getMessage());
+    }
+
     /** A file upload (e.g. a profile photo) exceeded spring.servlet.multipart.max-file-size - a clear 400, not a 500. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {

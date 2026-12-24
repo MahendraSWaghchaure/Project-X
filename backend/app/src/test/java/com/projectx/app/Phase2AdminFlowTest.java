@@ -311,7 +311,7 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
         RouteResponse edited = ok(this.<RouteResponse>exchange(s + "/routes/" + route.id(), HttpMethod.PUT,
                 new UpdateRouteRequest("Renamed route", List.of(
                         new RouteStopRequest(firstStop, 1, "Main Gate (moved)", 18.531, 73.861, 150, LocalTime.of(7, 30)),
-                        new RouteStopRequest(null, 2, "Second Stop", 18.54, 73.87, 150, LocalTime.of(7, 45))), 0, 6000, true),
+                        new RouteStopRequest(null, 2, "Second Stop", 18.54, 73.87, 150, LocalTime.of(7, 45))), 0, 6000, true, null),
                 env.adminToken(), new ParameterizedTypeReference<>() {}));
         assertThat(edited.name()).isEqualTo("Renamed route");
         assertThat(edited.stopCount()).isEqualTo(2);
@@ -325,17 +325,17 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
         Long second = edited.stops().get(1).id();
         assertStatus(this.<RouteResponse>exchange(s + "/routes/" + route.id(), HttpMethod.PUT,
                 new UpdateRouteRequest("Renamed route", List.of(
-                        new RouteStopRequest(second, 1, "Second Stop", 18.54, 73.87, 150, null)), null, null, null),
+                        new RouteStopRequest(second, 1, "Second Stop", 18.54, 73.87, 150, null)), null, null, null, null),
                 env.adminToken(), new ParameterizedTypeReference<>() {}), HttpStatus.CONFLICT);
         // A foreign stop id is rejected.
         assertStatus(this.<RouteResponse>exchange(s + "/routes/" + route.id(), HttpMethod.PUT,
                 new UpdateRouteRequest("Renamed route", List.of(
-                        new RouteStopRequest(999999999L, 1, "Ghost", 18.54, 73.87, 150, null)), null, null, null),
+                        new RouteStopRequest(999999999L, 1, "Ghost", 18.54, 73.87, 150, null)), null, null, null, null),
                 env.adminToken(), new ParameterizedTypeReference<>() {}), HttpStatus.BAD_REQUEST);
         // Another school's admin cannot touch this route.
         Env other = buildEnv();
         assertStatus(this.<RouteResponse>exchange(base(other) + "/routes/" + route.id(), HttpMethod.PUT,
-                new UpdateRouteRequest("x", List.of(new RouteStopRequest(1, "x", 18.5, 73.8, 150)), null, null, null),
+                new UpdateRouteRequest("x", List.of(new RouteStopRequest(1, "x", 18.5, 73.8, 150)), null, null, null, null),
                 other.adminToken(), new ParameterizedTypeReference<>() {}), HttpStatus.NOT_FOUND);
     }
 

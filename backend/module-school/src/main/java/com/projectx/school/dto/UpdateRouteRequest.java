@@ -15,5 +15,7 @@ public record UpdateRouteRequest(
         @NotEmpty @Valid List<RouteStopRequest> stops,
         @Min(0) Integer zoneMinRadiusMeters,
         @Min(0) Integer zoneMaxRadiusMeters,
-        Boolean active) {
+        Boolean active,
+        /** Null keeps the stored value - see Route.autoAssignEnabled. */
+        Boolean autoAssignEnabled) {
 }

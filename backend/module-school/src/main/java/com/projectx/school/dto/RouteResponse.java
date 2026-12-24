@@ -9,7 +9,7 @@ import java.util.List;
  */
 public record RouteResponse(
         Long id, Long schoolId, String name, Long vehicleId, Long driverId, boolean active,
-        int zoneMinRadiusMeters, Integer zoneMaxRadiusMeters, List<RouteStopResponse> stops,
+        int zoneMinRadiusMeters, Integer zoneMaxRadiusMeters, boolean autoAssignEnabled, List<RouteStopResponse> stops,
         String vehicleRegistrationNumber, int stopCount, String status) {
 
     public static RouteResponse from(Route route, List<RouteStopResponse> stops) {
@@ -19,6 +19,7 @@ public record RouteResponse(
     public static RouteResponse from(Route route, List<RouteStopResponse> stops, String vehicleRegistrationNumber) {
         return new RouteResponse(route.getId(), route.getSchoolId(), route.getName(), route.getVehicleId(),
                 route.getDriverId(), route.isActive(), route.getZoneMinRadiusMeters(), route.getZoneMaxRadiusMeters(),
-                stops, vehicleRegistrationNumber, stops.size(), route.isActive() ? "ACTIVE" : "INACTIVE");
+                route.isAutoAssignEnabled(), stops, vehicleRegistrationNumber, stops.size(),
+                route.isActive() ? "ACTIVE" : "INACTIVE");
     }
 }

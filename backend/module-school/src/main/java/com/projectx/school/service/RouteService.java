@@ -68,6 +68,9 @@ public class RouteService {
         if (request.zoneMinRadiusMeters() != null) {
             route.setZone(request.zoneMinRadiusMeters(), request.zoneMaxRadiusMeters());
         }
+        if (request.autoAssignEnabled() != null) {
+            route.setAutoAssignEnabled(request.autoAssignEnabled());
+        }
         route = routeRepository.save(route);
         Long routeId = route.getId();
         List<RouteStop> stops = request.stops().stream()
@@ -124,6 +127,9 @@ public class RouteService {
         CurrentUserContext.requireSchoolAccess(schoolId);
         Route route = findWithinSchool(schoolId, routeId);
         route.setZone(request.zoneMinRadiusMeters(), request.zoneMaxRadiusMeters());
+        if (request.autoAssignEnabled() != null) {
+            route.setAutoAssignEnabled(request.autoAssignEnabled());
+        }
         return detail(route);
     }
 
@@ -141,6 +147,9 @@ public class RouteService {
         }
         if (request.zoneMinRadiusMeters() != null) {
             route.setZone(request.zoneMinRadiusMeters(), request.zoneMaxRadiusMeters());
+        }
+        if (request.autoAssignEnabled() != null) {
+            route.setAutoAssignEnabled(request.autoAssignEnabled());
         }
 
         Map<Long, RouteStop> existing = new HashMap<>();

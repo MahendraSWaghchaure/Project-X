@@ -42,6 +42,15 @@ public class Route extends Auditable {
     @Column(name = "zone_max_radius_meters")
     private Integer zoneMaxRadiusMeters;
 
+    /**
+     * Opt-out for ChildService.autoAssignRoute: a route with this false never competes for a zone
+     * match no matter what zoneMinRadiusMeters/zoneMaxRadiusMeters say, so a school admin can create
+     * a manual-stops-only route without it accidentally becoming an unbounded [0, infinity) catch-all
+     * (the default zone before any explicit bounds are set).
+     */
+    @Column(name = "auto_assign_enabled", nullable = false)
+    private boolean autoAssignEnabled = true;
+
     protected Route() {
     }
 
@@ -101,6 +110,14 @@ public class Route extends Auditable {
     public void setZone(int zoneMinRadiusMeters, Integer zoneMaxRadiusMeters) {
         this.zoneMinRadiusMeters = zoneMinRadiusMeters;
         this.zoneMaxRadiusMeters = zoneMaxRadiusMeters;
+    }
+
+    public boolean isAutoAssignEnabled() {
+        return autoAssignEnabled;
+    }
+
+    public void setAutoAssignEnabled(boolean autoAssignEnabled) {
+        this.autoAssignEnabled = autoAssignEnabled;
     }
 
     /** Does a home this far from the school fall in this route's zone? */
