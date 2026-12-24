@@ -1,0 +1,53 @@
+name: Backend dependency CVE scan
+
+# Security assessment recommendation 7: track backend dependency CVEs continuously, not by hand.
+# OWASP Dependency-Check resolves the full Maven tree (including versions managed by the Spring Boot
+# parent, which Dependabot alone won't flag as vulnerable) and fails on any CVSS >= 7 finding.
+#
+# Needs an NVD API key (free: https://nvd.nist.gov/developers/request-an-api-key) stored as the
+# repository secret NVD_API_KEY - without one the NVD download takes hours, so the job is skipped.
+on:
+  schedule:
+    - cron: "0 3 * * 1"   # Mondays 03:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths: ["backend/**/pom.xml"]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.NVD_API_KEY != ''
+      - uses: actions/setup-java@v4
+        if: env.NVD_API_KEY != ''
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Cache NVD data
+        if: env.NVD_API_KEY != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/owasp/dependency-check-data
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
+      - name: OWASP Dependency-Check
+        if: env.NVD_API_KEY != ''
+        working-directory: backend
+        run: >-
+          mvn -B -q install -DskipTests &&
+          mvn -B org.owasp:dependency-check-maven:13.1.0:aggregate
+          -DnvdApiKey="$NVD_API_KEY" -DfailBuildOnCVSS=7 -Dformats=HTML,JSON
+          -DskipTestScope=true
+      - uses: actions/upload-artifact@v4
+        if: always() && env.NVD_API_KEY != ''
+        with:
+          name: dependency-check-report
+          path: backend/target/dependency-check-report.*
+          retention-days: 30
+      - name: Skipped
+        if: env.NVD_API_KEY == ''
+        run: echo "NVD_API_KEY secret not set - add it to enable the CVE scan."
