@@ -10,6 +10,8 @@ public class RateLimitProperties {
     private int driverRegisterPerMinute = 5;
     private int forgotPasswordPerMinute = 5;
     private int sosTriggerPerMinute = 10;
+    /** Driver-phone GPS uploads. Generous on purpose: Indian mobile carriers put many phones behind one CGNAT IP, and the limit is per IP. */
+    private int driverLocationPerMinute = 600;
     private int childCreatePerMinute = 20;
     private int paymentOrderPerMinute = 15;
     /** PUT /schools/{id}/attendance/bulk - a teacher submits one sheet per class per period; 60/min per IP leaves room for a whole school behind one NAT. */
@@ -131,6 +133,14 @@ public class RateLimitProperties {
 
     public void setForgotPasswordPerMinute(int forgotPasswordPerMinute) {
         this.forgotPasswordPerMinute = forgotPasswordPerMinute;
+    }
+
+    public int getDriverLocationPerMinute() {
+        return driverLocationPerMinute;
+    }
+
+    public void setDriverLocationPerMinute(int driverLocationPerMinute) {
+        this.driverLocationPerMinute = driverLocationPerMinute;
     }
 
     public int getSosTriggerPerMinute() {
