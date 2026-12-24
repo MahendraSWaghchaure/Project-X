@@ -50,7 +50,7 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
         String schoolAdminToken = login(schoolAdminEmail, "password123");
 
         var routeRequest = new CreateRouteRequest(unique("Zone A "),
-                List.of(new RouteStopRequest(1, "Main Gate", HOME_LAT, HOME_LNG, 150)), 0, 6000);
+                List.of(new RouteStopRequest(1, "Main Gate", HOME_LAT, HOME_LNG, 150)), 0, 6000, null);
         ResponseEntity<ApiResponse<RouteResponse>> routeResponse = exchange(
                 "/schools/" + schoolId + "/routes", HttpMethod.POST, routeRequest, schoolAdminToken,
                 new ParameterizedTypeReference<>() {});
@@ -90,5 +90,108 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
         assertSuccess(autoAssignResponse);
         assertThat(autoAssignResponse.getBody().data().routeId()).isEqualTo(routeId);
         assertThat(autoAssignResponse.getBody().data().routeStopId()).isEqualTo(stopId);
+    }
+
+    /**
+     * QA BUG-02: calling auto-assign-route for a child whose parent never set a home location used
+     * to return a bare 500 INTERNAL_ERROR (an IllegalStateException falling through to the generic
+     * exception handler) instead of a 4xx - see GlobalExceptionHandler.handleIllegalState.
+     */
+    @Test
+    void autoAssignRouteReturnsConflictNotServerErrorWhenParentHasNoHomeLocation() {
+        String platformToken = platformAdminToken();
+
+        String schoolAdminEmail = unique("schooladmin") + "@test.example";
+        var createSchoolRequest = new CreateSchoolRequest(unique("Zone School "), "1 Test Rd", "Pune", null, null,
+                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+        ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
+                "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
+        assertSuccess(schoolResponse);
+        Long schoolId = schoolResponse.getBody().data().id();
+        String schoolAdminToken = login(schoolAdminEmail, "password123");
+
+        var inviteRequest = new InviteParentRequest(unique("parent") + "@test.example", null);
+        ResponseEntity<ApiResponse<InviteParentResponse>> inviteResponse = exchange(
+                "/schools/" + schoolId + "/parents/invitations", HttpMethod.POST, inviteRequest, schoolAdminToken,
+                new ParameterizedTypeReference<>() {});
+        assertSuccess(inviteResponse);
+        String inviteToken = inviteResponse.getBody().data().inviteToken();
+
+        ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
+                "/auth/invitations/" + inviteToken + "/accept", HttpMethod.POST,
+                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+        assertSuccess(acceptResponse);
+        String parentToken = acceptResponse.getBody().data().accessToken();
+
+        // No completeMyProfile call here - the parent never sets a home location, by design.
+        var createChildRequest = new CreateChildRequest("Child", "NoHome", null, "1A", null, null, null, null, null);
+        ResponseEntity<ApiResponse<ChildResponse>> childResponse = exchange(
+                "/parents/me/children", HttpMethod.POST, createChildRequest, parentToken, new ParameterizedTypeReference<>() {});
+        assertSuccess(childResponse);
+        Long childId = childResponse.getBody().data().id();
+
+        ResponseEntity<ApiResponse<ChildResponse>> autoAssignResponse = exchange(
+                "/schools/" + schoolId + "/children/" + childId + "/auto-assign-route", HttpMethod.POST, null,
+                schoolAdminToken, new ParameterizedTypeReference<>() {});
+        assertStatus(autoAssignResponse, org.springframework.http.HttpStatus.CONFLICT);
+        assertThat(autoAssignResponse.getBody().error().code()).isEqualTo("CONFLICT");
+    }
+
+    /**
+     * QA BUG-05: a route with autoAssignEnabled=false must never be picked by auto-assign-route's
+     * zone matching, even though its default [0, 6000) zone would otherwise cover the child's home -
+     * this is the "manual-stops-only route" opt-out the bug asked for.
+     */
+    @Test
+    void autoAssignRouteSkipsRoutesWithAutoAssignDisabled() {
+        String platformToken = platformAdminToken();
+
+        String schoolAdminEmail = unique("schooladmin") + "@test.example";
+        var createSchoolRequest = new CreateSchoolRequest(unique("Zone School "), "1 Test Rd", "Pune", null, null,
+                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+        ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
+                "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
+        assertSuccess(schoolResponse);
+        Long schoolId = schoolResponse.getBody().data().id();
+        String schoolAdminToken = login(schoolAdminEmail, "password123");
+
+        var manualOnlyRoute = new CreateRouteRequest(unique("Manual Only "),
+                List.of(new RouteStopRequest(1, "Depot", HOME_LAT, HOME_LNG, 150)), 0, 6000, false);
+        ResponseEntity<ApiResponse<RouteResponse>> routeResponse = exchange(
+                "/schools/" + schoolId + "/routes", HttpMethod.POST, manualOnlyRoute, schoolAdminToken,
+                new ParameterizedTypeReference<>() {});
+        assertSuccess(routeResponse);
+        assertThat(routeResponse.getBody().data().autoAssignEnabled()).isFalse();
+
+        var inviteRequest = new InviteParentRequest(unique("parent") + "@test.example", null);
+        ResponseEntity<ApiResponse<InviteParentResponse>> inviteResponse = exchange(
+                "/schools/" + schoolId + "/parents/invitations", HttpMethod.POST, inviteRequest, schoolAdminToken,
+                new ParameterizedTypeReference<>() {});
+        assertSuccess(inviteResponse);
+        String inviteToken = inviteResponse.getBody().data().inviteToken();
+
+        ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
+                "/auth/invitations/" + inviteToken + "/accept", HttpMethod.POST,
+                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+        assertSuccess(acceptResponse);
+        String parentToken = acceptResponse.getBody().data().accessToken();
+
+        var completeProfileRequest = new CompleteParentProfileRequest("Parent", "Test", "9900000000", "1 Home St",
+                HOME_LAT, HOME_LNG);
+        ResponseEntity<ApiResponse<ParentResponse>> profileResponse = exchange(
+                "/parents/me", HttpMethod.PATCH, completeProfileRequest, parentToken, new ParameterizedTypeReference<>() {});
+        assertSuccess(profileResponse);
+
+        var createChildRequest = new CreateChildRequest("Child", "Manual", null, "1A", null, null, null, null, null);
+        ResponseEntity<ApiResponse<ChildResponse>> childResponse = exchange(
+                "/parents/me/children", HttpMethod.POST, createChildRequest, parentToken, new ParameterizedTypeReference<>() {});
+        assertSuccess(childResponse);
+        Long childId = childResponse.getBody().data().id();
+
+        // Only the disabled route covers this distance band, so no eligible zone exists.
+        ResponseEntity<ApiResponse<ChildResponse>> autoAssignResponse = exchange(
+                "/schools/" + schoolId + "/children/" + childId + "/auto-assign-route", HttpMethod.POST, null,
+                schoolAdminToken, new ParameterizedTypeReference<>() {});
+        assertStatus(autoAssignResponse, org.springframework.http.HttpStatus.CONFLICT);
     }
 }

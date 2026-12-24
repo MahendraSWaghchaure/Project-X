@@ -58,7 +58,7 @@ class SosAbsenceAndQrScanTest extends IntegrationTestBase {
         String schoolAdminToken = login(schoolAdminEmail, "password123");
 
         var routeRequest = new CreateRouteRequest(unique("Route "),
-                List.of(new RouteStopRequest(1, "Main Gate", 18.53, 73.86, 150)), 0, 6000);
+                List.of(new RouteStopRequest(1, "Main Gate", 18.53, 73.86, 150)), 0, 6000, null);
         ResponseEntity<ApiResponse<RouteResponse>> routeResponse = exchange(
                 "/schools/" + schoolId + "/routes", HttpMethod.POST, routeRequest, schoolAdminToken,
                 new ParameterizedTypeReference<>() {});

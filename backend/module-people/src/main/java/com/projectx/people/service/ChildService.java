@@ -164,6 +164,7 @@ public class ChildService {
 
         Route route = routeRepository.findBySchoolId(schoolId).stream()
                 .filter(Route::isActive)
+                .filter(Route::isAutoAssignEnabled)
                 .filter(r -> r.coversDistance(distanceFromSchool))
                 .min(Comparator.comparingInt(Route::getZoneMinRadiusMeters))
                 .orElseThrow(() -> new IllegalStateException(

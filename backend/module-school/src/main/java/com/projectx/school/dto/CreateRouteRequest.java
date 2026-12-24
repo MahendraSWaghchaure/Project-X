@@ -10,5 +10,7 @@ public record CreateRouteRequest(
         @NotBlank String name,
         @NotEmpty @Valid List<RouteStopRequest> stops,
         @Min(0) Integer zoneMinRadiusMeters,
-        @Min(0) Integer zoneMaxRadiusMeters) {
+        @Min(0) Integer zoneMaxRadiusMeters,
+        /** Null defaults to true (auto-assign eligible); pass false for a manual-stops-only route. */
+        Boolean autoAssignEnabled) {
 }

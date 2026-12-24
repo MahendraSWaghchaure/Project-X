@@ -101,7 +101,7 @@ abstract class SchoolAttendanceTestKit extends IntegrationTestBase {
         makeClassTeacher(schoolId, classroomId, adminToken, teacherToken);
 
         Long routeId = ok(this.<RouteResponse>exchange("/schools/" + schoolId + "/routes", HttpMethod.POST,
-                new CreateRouteRequest(unique("Route "), List.of(new RouteStopRequest(1, "Main Gate", 18.53, 73.86, 150)), 0, 6000),
+                new CreateRouteRequest(unique("Route "), List.of(new RouteStopRequest(1, "Main Gate", 18.53, 73.86, 150)), 0, 6000, null),
                 adminToken, new ParameterizedTypeReference<>() {})).id();
         Long vehicleId = ok(this.<VehicleResponse>exchange("/schools/" + schoolId + "/vehicles", HttpMethod.POST,
                 new CreateVehicleRequest(unique("REG").toUpperCase(), VehicleType.VAN, 12, null), adminToken,
