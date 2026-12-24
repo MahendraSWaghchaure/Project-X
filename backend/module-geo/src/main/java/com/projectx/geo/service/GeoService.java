@@ -14,6 +14,10 @@ import com.projectx.geo.repo.DistrictRepository;
 import com.projectx.geo.repo.RegionRepository;
 import com.projectx.geo.repo.StateRepository;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,14 +56,12 @@ public class GeoService {
         List<District> districts = regionId != null
                 ? districtRepository.findByRegionIdOrderByNameAsc(regionId)
                 : districtRepository.findByStateIdOrderByNameAsc(stateId);
-        return districts.stream().map(this::toDistrictResponse).toList();
+        return toDistrictResponses(districts);
     }
 
     /** Powers "type a district name, auto-fill everything above it" - each hit carries its full ancestor chain already resolved. */
     public List<DistrictResponse> searchDistricts(String query) {
-        return districtRepository.findTop20ByNameContainingIgnoreCaseOrderByNameAsc(query).stream()
-                .map(this::toDistrictResponse)
-                .toList();
+        return toDistrictResponses(districtRepository.findTop20ByNameContainingIgnoreCaseOrderByNameAsc(query));
     }
 
     /** Resolves a single district's full ancestor chain - used to prefill a cascading picker from an already-stored districtId. */
@@ -69,13 +71,45 @@ public class GeoService {
         return toDistrictResponse(district);
     }
 
+    /** Batched ancestor lookup: 3 queries for the whole list instead of 2-3 per district (UP alone has 75). */
+    private List<DistrictResponse> toDistrictResponses(List<District> districts) {
+        if (districts.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, State> states = byId(stateRepository.findAllById(
+                districts.stream().map(District::getStateId).distinct().toList()), State::getId);
+        Map<Long, Country> countries = byId(countryRepository.findAllById(
+                states.values().stream().map(State::getCountryId).distinct().toList()), Country::getId);
+        Map<Long, Region> regions = byId(regionRepository.findAllById(
+                districts.stream().map(District::getRegionId).filter(Objects::nonNull).distinct().toList()), Region::getId);
+        return districts.stream().map(district -> {
+            State state = states.get(district.getStateId());
+            if (state == null) {
+                throw ResourceNotFoundException.of("State", district.getStateId());
+            }
+            Country country = countries.get(state.getCountryId());
+            if (country == null) {
+                throw ResourceNotFoundException.of("Country", state.getCountryId());
+            }
+            Region region = district.getRegionId() != null ? regions.get(district.getRegionId()) : null;
+            return toDistrictResponse(district, state, country, region);
+        }).toList();
+    }
+
+    private static <T> Map<Long, T> byId(List<T> items, Function<T, Long> id) {
+        return items.stream().collect(Collectors.toMap(id, Function.identity()));
+    }
+
     private DistrictResponse toDistrictResponse(District district) {
         State state = stateRepository.findById(district.getStateId())
                 .orElseThrow(() -> ResourceNotFoundException.of("State", district.getStateId()));
         Country country = countryRepository.findById(state.getCountryId())
                 .orElseThrow(() -> ResourceNotFoundException.of("Country", state.getCountryId()));
         Region region = district.getRegionId() != null ? regionRepository.findById(district.getRegionId()).orElse(null) : null;
+        return toDistrictResponse(district, state, country, region);
+    }
 
+    private static DistrictResponse toDistrictResponse(District district, State state, Country country, Region region) {
         return new DistrictResponse(
                 district.getId(), district.getName(), district.getLatitude(), district.getLongitude(),
                 state.getId(), state.getName(), state.getLatitude(), state.getLongitude(),
