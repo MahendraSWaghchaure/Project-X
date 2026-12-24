@@ -107,6 +107,8 @@ management:
       enabled: false
 
 projectx:
+  # Public origin of the web app, used to build links in emails/SMS (password reset, guardian consent).
+  frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
   people:
     qr:
       # Signing key for child boarding-QR tokens - see ChildQrTokenService for the ephemeral-default behavior if unset.

@@ -12,7 +12,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-/** Regression tests for the security assessment's SEC-01 (token revocation), SEC-02 (weak passwords) and SEC-03 (HSTS). */
+/** Regression tests for the security assessment's SEC-01 (token revocation), SEC-02 (weak passwords), SEC-03 (HSTS) and API-09 (body size). */
 class SecurityHardeningTest extends IntegrationTestBase {
 
     private CreateSchoolRequest schoolRequest(String adminEmail, String adminPassword) {
@@ -80,5 +80,19 @@ class SecurityHardeningTest extends IntegrationTestBase {
                 new ParameterizedTypeReference<>() {});
         assertThat(response.getHeaders().getFirst("Strict-Transport-Security"))
                 .startsWith("max-age=63072000").contains("includeSubDomains");
+    }
+
+    @Test
+    void oversizedJsonBodiesAreRejectedBeforeParsing() {
+        // API-09: a 2 MB body to an anonymous endpoint used to be read and parsed in full.
+        java.util.Map<String, String> huge = java.util.Map.of("email", "x@test.example", "password", "a".repeat(2_000_000));
+        ResponseEntity<ApiResponse<Object>> response = exchange("/auth/login", HttpMethod.POST, huge, null,
+                new ParameterizedTypeReference<>() {});
+        assertThat(response.getStatusCode().value()).isEqualTo(413);
+
+        // A normal-sized login still goes through the usual path (wrong password -> 401, not 413).
+        ResponseEntity<ApiResponse<Object>> normal = exchange("/auth/login", HttpMethod.POST,
+                java.util.Map.of("email", "x@test.example", "password", "Wrong#Pass2026"), null, new ParameterizedTypeReference<>() {});
+        assertStatus(normal, HttpStatus.UNAUTHORIZED);
     }
 }

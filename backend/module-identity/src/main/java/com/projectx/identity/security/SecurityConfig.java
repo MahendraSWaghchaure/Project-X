@@ -3,6 +3,7 @@ package com.projectx.identity.security;
 import com.projectx.common.trace.TraceIds;
 import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -50,6 +51,7 @@ public class SecurityConfig {
                                             RestAccessDeniedHandler accessDeniedHandler,
                                             CorsConfigurationSource corsConfigurationSource,
                                             RateLimitFilter rateLimitFilter,
+                                            RequestBodySizeLimitFilter requestBodySizeLimitFilter,
                                             IdentityHeadersFilter identityHeadersFilter) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
@@ -78,6 +80,9 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'")))
                 .addFilterAfter(rateLimitFilter, CorsFilter.class)
+                // After rate limiting (so a flood is throttled cheaply first) and before any controller
+                // reads a body - see RequestBodySizeLimitFilter (security assessment API-09).
+                .addFilterAfter(requestBodySizeLimitFilter, RateLimitFilter.class)
                 // Must run AFTER BearerTokenAuthenticationFilter (the actual filter class backing
                 // oauth2ResourceServer below) - it reads SecurityContextHolder, which that filter is
                 // what populates in the first place. Any earlier and there's nothing to read yet.
@@ -96,6 +101,12 @@ public class SecurityConfig {
     @Bean
     public RateLimitFilter rateLimitFilter(StringRedisTemplate redisTemplate, RateLimitProperties rateLimitProperties) {
         return new RateLimitFilter(redisTemplate, rateLimitProperties);
+    }
+
+    @Bean
+    public RequestBodySizeLimitFilter requestBodySizeLimitFilter(
+            @Value("${projectx.http.max-body-bytes:1048576}") long maxBodyBytes) {
+        return new RequestBodySizeLimitFilter(maxBodyBytes);
     }
 
     @Bean
