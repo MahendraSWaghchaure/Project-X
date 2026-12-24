@@ -8,6 +8,7 @@ import com.projectx.tracking.dto.TripManifestEntry;
 import com.projectx.tracking.repo.ChildAbsenceRepository;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +30,16 @@ public class TripManifestService {
 
     public List<TripManifestEntry> getManifest(Long tripId) {
         Trip trip = tripService.findAndAuthorizeAsDriverOrSchoolAdmin(tripId);
-        return childRepository.findByRouteId(trip.getRouteId()).stream()
-                .map(child -> toEntry(child, trip))
+        List<Child> children = childRepository.findByRouteId(trip.getRouteId());
+        if (children.isEmpty()) {
+            return List.of();
+        }
+        // One absence query for the whole route, not one per child.
+        Set<Long> absent = Set.copyOf(childAbsenceRepository.findAbsentChildIds(
+                children.stream().map(Child::getId).toList(), trip.getTripDate()));
+        return children.stream()
+                .map(child -> new TripManifestEntry(child.getId(), child.getFirstName(), child.getLastName(),
+                        absent.contains(child.getId())))
                 .toList();
     }
 
@@ -49,8 +58,4 @@ public class TripManifestService {
         return child;
     }
 
-    private TripManifestEntry toEntry(Child child, Trip trip) {
-        boolean absent = childAbsenceRepository.existsByChildIdAndAbsenceDate(child.getId(), trip.getTripDate());
-        return new TripManifestEntry(child.getId(), child.getFirstName(), child.getLastName(), absent);
-    }
 }

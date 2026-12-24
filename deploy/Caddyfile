@@ -10,5 +10,8 @@
         Strict-Transport-Security "max-age=63072000; includeSubDomains"
         defer
     }
+    # Compress JSON responses (typically 70-90% smaller) - the biggest latency win for parents and
+    # drivers on mobile data. Caddy skips WebSocket upgrades, so live tracking is unaffected.
+    encode zstd gzip
     reverse_proxy app:8080
 }
