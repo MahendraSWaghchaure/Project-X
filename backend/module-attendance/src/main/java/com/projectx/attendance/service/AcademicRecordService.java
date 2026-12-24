@@ -67,7 +67,8 @@ public class AcademicRecordService {
         teacherScope.requireClassTeacher(studentService.requireStudent(schoolId, studentId));
         CurrentUser user = CurrentUserContext.get();
         StudentComment saved = commentRepository.save(
-                new StudentComment(schoolId, studentId, request.text().trim(), user.userId(), user.email()));
+                new StudentComment(schoolId, studentId, request.text().trim(), user.userId(), user.email(),
+                        Boolean.TRUE.equals(request.sharedWithParent())));
         return CommentResponse.from(saved);
     }
 }

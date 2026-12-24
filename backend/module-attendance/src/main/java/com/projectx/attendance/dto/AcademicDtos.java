@@ -32,13 +32,43 @@ public final class AcademicDtos {
         }
     }
 
-    public record CommentRequest(@NotBlank @Size(max = 2000) String text) {
+    /** {@code sharedWithParent} null means not shared - a teacher has to opt in for a parent to see it. */
+    public record CommentRequest(@NotBlank @Size(max = 2000) String text, Boolean sharedWithParent) {
+        public CommentRequest(String text) {
+            this(text, null);
+        }
     }
 
-    public record CommentResponse(Long id, Long studentId, String text, Long authorUserId, String authorEmail, Instant createdAt) {
+    public record CommentResponse(Long id, Long studentId, String text, Long authorUserId, String authorEmail, Instant createdAt,
+                                  boolean sharedWithParent) {
         public static CommentResponse from(StudentComment c) {
             return new CommentResponse(c.getId(), c.getStudentId(), c.getText(), c.getAuthorUserId(), c.getAuthorEmail(),
-                    c.getCreatedAt());
+                    c.getCreatedAt(), c.isSharedWithParent());
         }
+    }
+
+    /** What a parent sees of a teacher comment: no author email or internal ids. */
+    public record ParentCommentView(Long id, String text, Instant createdAt) {
+        public static ParentCommentView from(StudentComment c) {
+            return new ParentCommentView(c.getId(), c.getText(), c.getCreatedAt());
+        }
+    }
+
+    public record AttendanceDay(LocalDate date, String status) {
+    }
+
+    /**
+     * A student's attendance over [from, to]: per-day marks (days nobody marked are absent from the list) plus
+     * totals. {@code attendancePercent} counts LATE as attended, over marked days only, and is null when nothing
+     * was marked in the range.
+     */
+    public record AttendanceHistory(LocalDate from, LocalDate to, int present, int absent, int late,
+                                    Double attendancePercent, java.util.List<AttendanceDay> days) {
+    }
+
+    /** The parent app's "School" tab for one child. {@code linked} is false when the school hasn't matched this child to a student record yet. */
+    public record ChildSchoolRecord(Long childId, boolean linked, String studentName, String classroomName, String section,
+                                    AttendanceHistory attendance, java.util.List<AssessmentResponse> assessments,
+                                    java.util.List<ParentCommentView> comments) {
     }
 }
