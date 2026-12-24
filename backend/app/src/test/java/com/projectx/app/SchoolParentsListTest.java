@@ -28,12 +28,12 @@ class SchoolParentsListTest extends IntegrationTestBase {
 
         String schoolAdminEmail = unique("schooladmin") + "@test.example";
         var createSchoolRequest = new CreateSchoolRequest(unique("Parents School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", schoolAdminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
                 "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(schoolResponse);
         Long schoolId = schoolResponse.getBody().data().id();
-        String schoolAdminToken = login(schoolAdminEmail, "password123");
+        String schoolAdminToken = login(schoolAdminEmail, "Sunju#Test2026");
 
         int parentCount = 15;
         List<String> invitedEmails = new java.util.ArrayList<>();

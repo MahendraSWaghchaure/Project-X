@@ -20,11 +20,14 @@ public class TokenService {
     private final JwtEncoder jwtEncoder;
     private final JwtProperties jwtProperties;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final AccessTokenRevocation accessTokenRevocation;
 
-    public TokenService(JwtEncoder jwtEncoder, JwtProperties jwtProperties, RefreshTokenRepository refreshTokenRepository) {
+    public TokenService(JwtEncoder jwtEncoder, JwtProperties jwtProperties, RefreshTokenRepository refreshTokenRepository,
+                        AccessTokenRevocation accessTokenRevocation) {
         this.jwtEncoder = jwtEncoder;
         this.jwtProperties = jwtProperties;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.accessTokenRevocation = accessTokenRevocation;
     }
 
     public record IssuedTokens(String accessToken, String refreshToken, long expiresInSeconds) {}
@@ -42,6 +45,7 @@ public class TokenService {
                 .issuedAt(now)
                 .expiresAt(now.plus(jwtProperties.getAccessTokenTtl()))
                 .subject(user.getId().toString())
+                .claim(AccessTokenRevocation.ISSUED_AT_MILLIS_CLAIM, now.toEpochMilli())
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole().name());
         if (user.getSchoolId() != null) {
@@ -70,8 +74,10 @@ public class TokenService {
                 });
     }
 
+    /** Kills every refresh token AND every already-issued access token for this user (logout, password reset, deactivation). */
     public void revokeAllForUser(Long userId) {
         refreshTokenRepository.findByUserIdAndRevokedFalse(userId)
                 .forEach(RefreshToken::revoke);
+        accessTokenRevocation.revokeAllIssuedBefore(userId, Instant.now());
     }
 }

@@ -87,7 +87,7 @@ class SchoolAttendanceFlowTest extends IntegrationTestBase {
 
     private Long createSchool(String platformToken, String adminEmail) {
         var request = new CreateSchoolRequest(unique("Att School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", adminEmail, "password123");
+                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", adminEmail, "Sunju#Test2026");
         return ok(this.<SchoolResponse>exchange("/schools", HttpMethod.POST, request, platformToken,
                 new ParameterizedTypeReference<>() {})).id();
     }
@@ -96,14 +96,14 @@ class SchoolAttendanceFlowTest extends IntegrationTestBase {
         String platformToken = platformAdminToken();
         String adminEmail = unique("schooladmin") + "@test.example";
         Long schoolId = createSchool(platformToken, adminEmail);
-        String adminToken = login(adminEmail, "password123");
+        String adminToken = login(adminEmail, "Sunju#Test2026");
 
         // Teacher: invited by the school admin, accepts the invitation, gets a school-bound token.
         String teacherEmail = unique("teacher") + "@test.example";
         InviteTeacherResponse invite = ok(this.<InviteTeacherResponse>exchange("/schools/" + schoolId + "/teachers",
                 HttpMethod.POST, new InviteTeacherRequest(teacherEmail, null), adminToken, new ParameterizedTypeReference<>() {}));
         String teacherToken = ok(this.<TokenResponse>exchange("/auth/invitations/" + invite.inviteToken() + "/accept",
-                HttpMethod.POST, new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {})).accessToken();
+                HttpMethod.POST, new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {})).accessToken();
 
         Long classroomId = ok(this.<ClassroomResponse>exchange("/schools/" + schoolId + "/classrooms", HttpMethod.POST,
                 new ClassroomRequest("Class " + unique(""), "A"), adminToken, new ParameterizedTypeReference<>() {})).id();
@@ -117,9 +117,9 @@ class SchoolAttendanceFlowTest extends IntegrationTestBase {
                 new ParameterizedTypeReference<>() {})).id();
         String driverEmail = unique("driver") + "@test.example";
         Long driverId = ok(this.<DriverResponse>exchange("/schools/" + schoolId + "/drivers", HttpMethod.POST,
-                new CreateDriverRequest("Driver", "Test", driverEmail, "password123", "9900000001", unique("LIC"), null, null),
+                new CreateDriverRequest("Driver", "Test", driverEmail, "Sunju#Test2026", "9900000001", unique("LIC"), null, null),
                 adminToken, new ParameterizedTypeReference<>() {})).id();
-        String driverToken = login(driverEmail, "password123");
+        String driverToken = login(driverEmail, "Sunju#Test2026");
         ok(this.<RouteResponse>exchange("/schools/" + schoolId + "/routes/" + routeId + "/assignment", HttpMethod.PUT,
                 new AssignRouteRequest(vehicleId, driverId), adminToken, new ParameterizedTypeReference<>() {}));
 
@@ -144,7 +144,7 @@ class SchoolAttendanceFlowTest extends IntegrationTestBase {
                 HttpMethod.POST, new InviteParentRequest(unique("parent") + "@test.example", null), adminToken,
                 new ParameterizedTypeReference<>() {}));
         return ok(this.<TokenResponse>exchange("/auth/invitations/" + invite.inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {})).accessToken();
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {})).accessToken();
     }
 
     private StudentResponse addStudent(Env env, String first, boolean consent, String leadSource) {
@@ -314,7 +314,7 @@ class SchoolAttendanceFlowTest extends IntegrationTestBase {
         String platformToken = platformAdminToken();
         String bAdminEmail = unique("bschooladmin") + "@test.example";
         Long schoolB = createSchool(platformToken, bAdminEmail);
-        String bAdminToken = login(bAdminEmail, "password123");
+        String bAdminToken = login(bAdminEmail, "Sunju#Test2026");
         Long classroomB = ok(this.<ClassroomResponse>exchange("/schools/" + schoolB + "/classrooms", HttpMethod.POST,
                 new ClassroomRequest("B-Class " + unique(""), null), bAdminToken, new ParameterizedTypeReference<>() {})).id();
         StudentResponse studentA = addStudent(a, "Alpha", false, null);

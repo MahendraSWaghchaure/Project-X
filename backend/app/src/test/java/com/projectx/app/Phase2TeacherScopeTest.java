@@ -47,7 +47,7 @@ class Phase2TeacherScopeTest extends SchoolAttendanceTestKit {
                 new InviteTeacherRequest(unique(prefix) + "@test.example", null, prefix + " Teacher", null, null), env.adminToken(),
                 new ParameterizedTypeReference<>() {}));
         return ok(this.<TokenResponse>exchange("/auth/invitations/" + invite.inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {})).accessToken();
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {})).accessToken();
     }
 
     /** The kit's teacher is the class teacher of the kit classroom; add a lecturer (has a period there) and an unrelated teacher. */

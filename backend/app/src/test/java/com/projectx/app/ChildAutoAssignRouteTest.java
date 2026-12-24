@@ -42,12 +42,12 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
 
         String schoolAdminEmail = unique("schooladmin") + "@test.example";
         var createSchoolRequest = new CreateSchoolRequest(unique("Zone School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
                 "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(schoolResponse);
         Long schoolId = schoolResponse.getBody().data().id();
-        String schoolAdminToken = login(schoolAdminEmail, "password123");
+        String schoolAdminToken = login(schoolAdminEmail, "Sunju#Test2026");
 
         var routeRequest = new CreateRouteRequest(unique("Zone A "),
                 List.of(new RouteStopRequest(1, "Main Gate", HOME_LAT, HOME_LNG, 150)), 0, 6000, null);
@@ -67,7 +67,7 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
 
         ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
                 "/auth/invitations/" + inviteToken + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {});
         assertSuccess(acceptResponse);
         String parentToken = acceptResponse.getBody().data().accessToken();
 
@@ -103,12 +103,12 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
 
         String schoolAdminEmail = unique("schooladmin") + "@test.example";
         var createSchoolRequest = new CreateSchoolRequest(unique("Zone School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
                 "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(schoolResponse);
         Long schoolId = schoolResponse.getBody().data().id();
-        String schoolAdminToken = login(schoolAdminEmail, "password123");
+        String schoolAdminToken = login(schoolAdminEmail, "Sunju#Test2026");
 
         var inviteRequest = new InviteParentRequest(unique("parent") + "@test.example", null);
         ResponseEntity<ApiResponse<InviteParentResponse>> inviteResponse = exchange(
@@ -119,7 +119,7 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
 
         ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
                 "/auth/invitations/" + inviteToken + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {});
         assertSuccess(acceptResponse);
         String parentToken = acceptResponse.getBody().data().accessToken();
 
@@ -148,12 +148,12 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
 
         String schoolAdminEmail = unique("schooladmin") + "@test.example";
         var createSchoolRequest = new CreateSchoolRequest(unique("Zone School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+                null, null, null, SCHOOL_LAT, SCHOOL_LNG, 300, null, "Admin", "User", schoolAdminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
                 "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(schoolResponse);
         Long schoolId = schoolResponse.getBody().data().id();
-        String schoolAdminToken = login(schoolAdminEmail, "password123");
+        String schoolAdminToken = login(schoolAdminEmail, "Sunju#Test2026");
 
         var manualOnlyRoute = new CreateRouteRequest(unique("Manual Only "),
                 List.of(new RouteStopRequest(1, "Depot", HOME_LAT, HOME_LNG, 150)), 0, 6000, false);
@@ -172,7 +172,7 @@ class ChildAutoAssignRouteTest extends IntegrationTestBase {
 
         ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
                 "/auth/invitations/" + inviteToken + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {});
         assertSuccess(acceptResponse);
         String parentToken = acceptResponse.getBody().data().accessToken();
 

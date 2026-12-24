@@ -1,0 +1,17 @@
+# Continuous dependency/CVE tracking (security assessment recommendation 4). Dependabot raises a
+# PR when a Maven dependency or a GitHub Action has a newer or security-patched version. Turn on
+# "Dependabot alerts" in the repo's Settings > Code security as well, so known CVEs show up there.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      spring:
+        patterns: ["org.springframework*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

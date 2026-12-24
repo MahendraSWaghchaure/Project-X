@@ -90,7 +90,7 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
      */
     private Long createNamedSchool(String platformToken, String name, String adminEmail) {
         var request = new CreateSchoolRequest(name, "1 Test Rd", "Pune", null, null, null, null, null, null, null, null, null,
-                "Admin", "User", adminEmail, "password123");
+                "Admin", "User", adminEmail, "Sunju#Test2026");
         return ok(this.<SchoolResponse>exchange("/schools", HttpMethod.POST, request, platformToken, new ParameterizedTypeReference<>() {})).id();
     }
 
@@ -156,7 +156,7 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
 
         // Only the platform admin can use these endpoints.
         String schoolAdmin = login(jdbc.queryForObject("SELECT email FROM users WHERE school_id = ? AND role = 'SCHOOL_ADMIN' LIMIT 1",
-                String.class, active), "password123");
+                String.class, active), "Sunju#Test2026");
         assertStatus(this.<Object>exchange("/platform-admin/schools", HttpMethod.GET, null, schoolAdmin, new ParameterizedTypeReference<>() {}),
                 HttpStatus.FORBIDDEN);
         assertStatus(this.<SchoolResponse>exchange("/schools/" + active + "/status", HttpMethod.PATCH,
@@ -218,7 +218,7 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
                         OwnershipType.PRIVATE, null), env.adminToken(), new ParameterizedTypeReference<>() {}), HttpStatus.BAD_REQUEST);
 
         DriverResponse driver = ok(this.<DriverResponse>exchange(s + "/drivers", HttpMethod.POST,
-                new CreateDriverRequest("Asha", "Rao", unique("drv") + "@test.example", "password123", "9900000007", unique("LIC"),
+                new CreateDriverRequest("Asha", "Rao", unique("drv") + "@test.example", "Sunju#Test2026", "9900000007", unique("LIC"),
                         java.time.LocalDate.now().plusYears(2), null, "12 Park Street"), env.adminToken(), new ParameterizedTypeReference<>() {}));
         assertThat(driver.address()).isEqualTo("12 Park Street");
         assertThat(driver.licenseExpiry()).isNotNull();
@@ -234,7 +234,7 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
         // Another school's driver cannot be allocated (same 404 as a missing one).
         Env other = buildEnv();
         DriverResponse foreign = ok(this.<DriverResponse>exchange(base(other) + "/drivers", HttpMethod.POST,
-                new CreateDriverRequest("Foreign", "Driver", unique("fd") + "@test.example", "password123", "9900000008", unique("LIC"), null, null),
+                new CreateDriverRequest("Foreign", "Driver", unique("fd") + "@test.example", "Sunju#Test2026", "9900000008", unique("LIC"), null, null),
                 other.adminToken(), new ParameterizedTypeReference<>() {}));
         assertStatus(this.<VehicleResponse>exchange(s + "/vehicles/" + created.id() + "/driver", HttpMethod.PUT,
                 Map.of("driverId", foreign.id()), env.adminToken(), new ParameterizedTypeReference<>() {}), HttpStatus.NOT_FOUND);
@@ -430,7 +430,7 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
         jdbc.update("UPDATE invitation_tokens SET expires_at = now() - interval '1 hour' WHERE user_id = ?", invite.userId());
         assertThat(teacher(env, invite.userId()).inviteStatus()).isEqualTo("EXPIRED");
         assertStatus(this.<TokenResponse>exchange("/auth/invitations/" + invite.inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {}), HttpStatus.UNAUTHORIZED);
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {}), HttpStatus.UNAUTHORIZED);
 
         // Resend: fresh link works, status flips back to INVITED, the old link stays dead, then accepting makes them ACTIVE.
         InviteTeacherResponse resent = ok(this.<InviteTeacherResponse>exchange(s + "/teachers/" + invite.userId() + "/resend-invite",
@@ -440,9 +440,9 @@ class Phase2AdminFlowTest extends SchoolAttendanceTestKit {
         InviteTeacherResponse resentAgain = ok(this.<InviteTeacherResponse>exchange(s + "/teachers/" + invite.userId() + "/resend-invite",
                 HttpMethod.POST, null, env.adminToken(), new ParameterizedTypeReference<>() {}));
         assertStatus(this.<TokenResponse>exchange("/auth/invitations/" + resent.inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {}), HttpStatus.UNAUTHORIZED);
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {}), HttpStatus.UNAUTHORIZED);
         String newTeacherToken = ok(this.<TokenResponse>exchange("/auth/invitations/" + resentAgain.inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {})).accessToken();
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {})).accessToken();
         assertThat(teacher(env, invite.userId()).inviteStatus()).isEqualTo("ACTIVE");
         assertStatus(this.<InviteTeacherResponse>exchange(s + "/teachers/" + invite.userId() + "/resend-invite", HttpMethod.POST, null,
                 env.adminToken(), new ParameterizedTypeReference<>() {}), HttpStatus.CONFLICT);

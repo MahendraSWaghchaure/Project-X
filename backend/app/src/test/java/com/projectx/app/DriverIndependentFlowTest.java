@@ -23,7 +23,7 @@ class DriverIndependentFlowTest extends IntegrationTestBase {
     private CreatedSchool createSchool(String platformToken) {
         String adminEmail = unique("schooladmin") + "@test.example";
         var request = new CreateSchoolRequest(unique("Test School "), "1 Test Rd", "Pune", null, null, null, null,
-                null, null, null, null, null, "Admin", "User", adminEmail, "password123");
+                null, null, null, null, null, "Admin", "User", adminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> response = exchange(
                 "/schools", HttpMethod.POST, request, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(response);
@@ -34,7 +34,7 @@ class DriverIndependentFlowTest extends IntegrationTestBase {
     void selfRegisteredDriverAppearsInIndependentPoolAndCanBeClaimedByASchool() {
         String platformToken = platformAdminToken();
         String driverEmail = unique("indriver") + "@test.example";
-        var registerRequest = new DriverSelfRegisterRequest("Indie", "Driver", driverEmail, "password123",
+        var registerRequest = new DriverSelfRegisterRequest("Indie", "Driver", driverEmail, "Sunju#Test2026",
                 "9876500000", unique("LIC-"), null, unique("REG").toUpperCase(), VehicleType.VAN, 10);
 
         ResponseEntity<ApiResponse<DriverResponse>> registerResponse = exchange(
@@ -50,7 +50,7 @@ class DriverIndependentFlowTest extends IntegrationTestBase {
         assertThat(poolResponse.getBody().data()).extracting(DriverResponse::id).contains(driver.id());
 
         CreatedSchool created = createSchool(platformToken);
-        String schoolAdminToken = login(created.adminEmail(), "password123");
+        String schoolAdminToken = login(created.adminEmail(), "Sunju#Test2026");
         ResponseEntity<ApiResponse<DriverResponse>> claimResponse = exchange(
                 "/schools/" + created.school().id() + "/drivers/" + driver.id() + "/claim", HttpMethod.POST, null,
                 schoolAdminToken, new ParameterizedTypeReference<>() {});
@@ -81,10 +81,10 @@ class DriverIndependentFlowTest extends IntegrationTestBase {
     void listDriversSucceedsWhenNoDriverHasAnAllocatedVehicle() {
         String platformToken = platformAdminToken();
         CreatedSchool created = createSchool(platformToken);
-        String schoolAdminToken = login(created.adminEmail(), "password123");
+        String schoolAdminToken = login(created.adminEmail(), "Sunju#Test2026");
 
         var createRequest = new CreateDriverRequest("No", "Vehicle", unique("nodriver") + "@test.example",
-                "password123", "9876500001", unique("LIC-"), null, null);
+                "Sunju#Test2026", "9876500001", unique("LIC-"), null, null);
         ResponseEntity<ApiResponse<DriverResponse>> createResponse = exchange(
                 "/schools/" + created.school().id() + "/drivers", HttpMethod.POST, createRequest, schoolAdminToken,
                 new ParameterizedTypeReference<>() {});

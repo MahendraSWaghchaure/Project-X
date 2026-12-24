@@ -1,7 +1,7 @@
 package com.projectx.identity.dto;
 
+import com.projectx.common.validation.StrongPassword;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 
-public record ResetPasswordRequest(@NotBlank String token, @NotBlank @Size(min = 8) String newPassword) {
+public record ResetPasswordRequest(@NotBlank String token, @NotBlank @StrongPassword String newPassword) {
 }

@@ -3,5 +3,12 @@
 # free sslip.io/nip.io hostname (see DEPLOY.md). WebSocket upgrade (the live-tracking STOMP
 # connection) is proxied automatically - reverse_proxy doesn't need anything extra for that.
 {$DOMAIN} {
+    # HSTS at the edge as well as in the app (SecurityConfig), so even Caddy's own responses
+    # carry it. No "preload": sslip.io hostnames can't be preloaded, and preload is hard to undo.
+    # "defer" applies it after the upstream response, replacing the app's copy instead of duplicating it.
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains"
+        defer
+    }
     reverse_proxy app:8080
 }

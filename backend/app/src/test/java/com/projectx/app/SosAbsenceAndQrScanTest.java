@@ -50,12 +50,12 @@ class SosAbsenceAndQrScanTest extends IntegrationTestBase {
 
         String schoolAdminEmail = unique("schooladmin") + "@test.example";
         var createSchoolRequest = new CreateSchoolRequest(unique("Sos School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", schoolAdminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
                 "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(schoolResponse);
         Long schoolId = schoolResponse.getBody().data().id();
-        String schoolAdminToken = login(schoolAdminEmail, "password123");
+        String schoolAdminToken = login(schoolAdminEmail, "Sunju#Test2026");
 
         var routeRequest = new CreateRouteRequest(unique("Route "),
                 List.of(new RouteStopRequest(1, "Main Gate", 18.53, 73.86, 150)), 0, 6000, null);
@@ -74,14 +74,14 @@ class SosAbsenceAndQrScanTest extends IntegrationTestBase {
         Long vehicleId = vehicleResponse.getBody().data().id();
 
         String driverEmail = unique("driver") + "@test.example";
-        var driverRequest = new CreateDriverRequest("Driver", "Test", driverEmail, "password123", "9900000001",
+        var driverRequest = new CreateDriverRequest("Driver", "Test", driverEmail, "Sunju#Test2026", "9900000001",
                 unique("LIC"), null, null);
         ResponseEntity<ApiResponse<DriverResponse>> driverResponse = exchange(
                 "/schools/" + schoolId + "/drivers", HttpMethod.POST, driverRequest, schoolAdminToken,
                 new ParameterizedTypeReference<>() {});
         assertSuccess(driverResponse);
         Long driverId = driverResponse.getBody().data().id();
-        String driverToken = login(driverEmail, "password123");
+        String driverToken = login(driverEmail, "Sunju#Test2026");
 
         ResponseEntity<ApiResponse<RouteResponse>> assignResponse = exchange(
                 "/schools/" + schoolId + "/routes/" + routeId + "/assignment", HttpMethod.PUT,
@@ -95,7 +95,7 @@ class SosAbsenceAndQrScanTest extends IntegrationTestBase {
         assertSuccess(inviteResponse);
         ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
                 "/auth/invitations/" + inviteResponse.getBody().data().inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {});
         assertSuccess(acceptResponse);
         String parentToken = acceptResponse.getBody().data().accessToken();
 

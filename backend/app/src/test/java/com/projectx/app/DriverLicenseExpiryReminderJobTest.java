@@ -28,11 +28,11 @@ class DriverLicenseExpiryReminderJobTest extends SchoolAttendanceTestKit {
 
     private NewDriver createDriverWithExpiry(Env env, LocalDate expiry) {
         String email = unique("licdriver") + "@test.example";
-        var request = new CreateDriverRequest("License", "Driver", email, "password123",
+        var request = new CreateDriverRequest("License", "Driver", email, "Sunju#Test2026",
                 "9900000002", unique("LIC"), expiry, BigDecimal.valueOf(10000));
         DriverResponse response = ok(this.<DriverResponse>exchange("/schools/" + env.schoolId() + "/drivers", HttpMethod.POST,
                 request, env.adminToken(), new ParameterizedTypeReference<>() {}));
-        return new NewDriver(response, login(email, "password123"));
+        return new NewDriver(response, login(email, "Sunju#Test2026"));
     }
 
     private DriverResponse driverById(Env env, Long driverId) {

@@ -15,7 +15,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ResourceLoader;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
@@ -53,8 +55,14 @@ public class JwtKeyConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(RSAKey rsaJwk) throws com.nimbusds.jose.JOSEException {
-        return NimbusJwtDecoder.withPublicKey(rsaJwk.toRSAPublicKey()).build();
+    public JwtDecoder jwtDecoder(RSAKey rsaJwk, AccessTokenRevocation accessTokenRevocation)
+            throws com.nimbusds.jose.JOSEException {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(rsaJwk.toRSAPublicKey()).build();
+        // Default validators (expiry/not-before) plus the logout/password-reset revocation check.
+        // The same decoder backs the STOMP CONNECT auth (WebSocketAuthChannelInterceptor), so a
+        // revoked token can't open a new live-tracking socket either.
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), accessTokenRevocation));
+        return decoder;
     }
 
     private KeyPair resolveKeyPair(JwtProperties properties, ResourceLoader resourceLoader, Environment environment) {
