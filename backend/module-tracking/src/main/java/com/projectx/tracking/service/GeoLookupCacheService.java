@@ -5,6 +5,7 @@ import com.projectx.common.geo.GeoPoint;
 import com.projectx.common.geo.GeoPoints;
 import com.projectx.school.repo.RouteStopRepository;
 import com.projectx.school.repo.SchoolRepository;
+import java.io.Serializable;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
@@ -38,9 +39,11 @@ public class GeoLookupCacheService {
         this.routeStopRepository = routeStopRepository;
     }
 
-    public record SchoolGeoInfo(GeoPoint location, int geofenceRadiusMeters) {}
+    // Serializable: the Redis cache manager uses JDK serialization by default. Without it every
+    // cache write threw, so school and stop geofence evaluation failed on every ping of a live trip.
+    public record SchoolGeoInfo(GeoPoint location, int geofenceRadiusMeters) implements Serializable {}
 
-    public record StopGeoInfo(Long id, GeoPoint location, int radiusMeters) {}
+    public record StopGeoInfo(Long id, GeoPoint location, int radiusMeters) implements Serializable {}
 
     @Cacheable(value = "schoolGeoInfo", key = "#schoolId")
     public Optional<SchoolGeoInfo> getSchoolGeoInfo(Long schoolId) {

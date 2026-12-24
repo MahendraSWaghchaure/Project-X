@@ -81,6 +81,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 new LimitRule("/drivers/register", properties.getDriverRegisterPerMinute()),
                 new LimitRule("/auth/forgot-password", properties.getForgotPasswordPerMinute()),
                 new LimitRule("/trips/*/sos", properties.getSosTriggerPerMinute()),
+                new LimitRule("/trips/*/locations", properties.getDriverLocationPerMinute()),
                 new LimitRule("/schools/*/children", properties.getChildCreatePerMinute()),
                 new LimitRule("/parents/me/children", properties.getChildCreatePerMinute()),
                 new LimitRule("/parents/me/payments/*orders", properties.getPaymentOrderPerMinute()),
