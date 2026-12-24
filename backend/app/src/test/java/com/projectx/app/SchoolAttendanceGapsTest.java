@@ -81,7 +81,7 @@ class SchoolAttendanceGapsTest extends IntegrationTestBase {
 
     private Long createSchool(String platformToken, String adminEmail) {
         var request = new CreateSchoolRequest(unique("Gap School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", adminEmail, "password123");
+                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", adminEmail, "Sunju#Test2026");
         return ok(this.<SchoolResponse>exchange("/schools", HttpMethod.POST, request, platformToken,
                 new ParameterizedTypeReference<>() {})).id();
     }
@@ -91,20 +91,20 @@ class SchoolAttendanceGapsTest extends IntegrationTestBase {
                 HttpMethod.POST, new InviteParentRequest(unique("parent") + "@test.example", null), adminToken,
                 new ParameterizedTypeReference<>() {}));
         return ok(this.<TokenResponse>exchange("/auth/invitations/" + invite.inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {})).accessToken();
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {})).accessToken();
     }
 
     private Env buildEnv() {
         String platformToken = platformAdminToken();
         String adminEmail = unique("gapadmin") + "@test.example";
         Long schoolId = createSchool(platformToken, adminEmail);
-        String adminToken = login(adminEmail, "password123");
+        String adminToken = login(adminEmail, "Sunju#Test2026");
 
         InviteTeacherResponse invite = ok(this.<InviteTeacherResponse>exchange("/schools/" + schoolId + "/teachers",
                 HttpMethod.POST, new InviteTeacherRequest(unique("gapteacher") + "@test.example", null), adminToken,
                 new ParameterizedTypeReference<>() {}));
         String teacherToken = ok(this.<TokenResponse>exchange("/auth/invitations/" + invite.inviteToken() + "/accept",
-                HttpMethod.POST, new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {})).accessToken();
+                HttpMethod.POST, new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {})).accessToken();
 
         Long classroomId = ok(this.<ClassroomResponse>exchange("/schools/" + schoolId + "/classrooms", HttpMethod.POST,
                 new ClassroomRequest("Gap " + unique(""), "A"), adminToken, new ParameterizedTypeReference<>() {})).id();
@@ -118,9 +118,9 @@ class SchoolAttendanceGapsTest extends IntegrationTestBase {
                 new ParameterizedTypeReference<>() {})).id();
         String driverEmail = unique("gapdriver") + "@test.example";
         Long driverId = ok(this.<DriverResponse>exchange("/schools/" + schoolId + "/drivers", HttpMethod.POST,
-                new CreateDriverRequest("Driver", "Test", driverEmail, "password123", "9900000001", unique("LIC"), null, null),
+                new CreateDriverRequest("Driver", "Test", driverEmail, "Sunju#Test2026", "9900000001", unique("LIC"), null, null),
                 adminToken, new ParameterizedTypeReference<>() {})).id();
-        String driverToken = login(driverEmail, "password123");
+        String driverToken = login(driverEmail, "Sunju#Test2026");
         ok(this.<RouteResponse>exchange("/schools/" + schoolId + "/routes/" + routeId + "/assignment", HttpMethod.PUT,
                 new AssignRouteRequest(vehicleId, driverId), adminToken, new ParameterizedTypeReference<>() {}));
 

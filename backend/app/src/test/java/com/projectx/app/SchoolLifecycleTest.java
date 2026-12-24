@@ -20,7 +20,7 @@ class SchoolLifecycleTest extends IntegrationTestBase {
 
     private CreatedSchool createSchool(String platformToken, String namePrefix) {
         String adminEmail = unique(namePrefix.toLowerCase()) + "@test.example";
-        String adminPassword = "password123";
+        String adminPassword = "Sunju#Test2026";
         var request = new CreateSchoolRequest(namePrefix, "1 Test Rd", "Pune", null, null, null, null,
                 null, null, null, null, null, "Admin", "User", adminEmail, adminPassword);
         ResponseEntity<ApiResponse<SchoolResponse>> response = exchange(

@@ -28,7 +28,7 @@ class GrievanceFlowTest extends IntegrationTestBase {
     private CreatedSchool createSchool(String platformToken) {
         String adminEmail = unique("schooladmin") + "@test.example";
         var request = new CreateSchoolRequest(unique("Grievance School "), "1 Test Rd", "Pune", null, null, null,
-                null, null, null, null, null, null, "Admin", "User", adminEmail, "password123");
+                null, null, null, null, null, null, "Admin", "User", adminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> response = exchange(
                 "/schools", HttpMethod.POST, request, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(response);
@@ -44,7 +44,7 @@ class GrievanceFlowTest extends IntegrationTestBase {
 
         ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
                 "/auth/invitations/" + inviteResponse.getBody().data().inviteToken() + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {});
         assertSuccess(acceptResponse);
         return acceptResponse.getBody().data().accessToken();
     }
@@ -53,7 +53,7 @@ class GrievanceFlowTest extends IntegrationTestBase {
     void parentRaisesGrievanceSchoolResolvesItAndPlatformAdminSeesItEverywhere() {
         String platformToken = platformAdminToken();
         CreatedSchool school = createSchool(platformToken);
-        String schoolAdminToken = login(school.adminEmail(), "password123");
+        String schoolAdminToken = login(school.adminEmail(), "Sunju#Test2026");
         String parentToken = inviteAndAcceptParent(school.school().id(), schoolAdminToken);
 
         var createRequest = new CreateGrievanceRequest(school.school().id(), GrievanceCategory.DELAY,
@@ -97,8 +97,8 @@ class GrievanceFlowTest extends IntegrationTestBase {
         String platformToken = platformAdminToken();
         CreatedSchool schoolA = createSchool(platformToken);
         CreatedSchool schoolB = createSchool(platformToken);
-        String schoolAAdminToken = login(schoolA.adminEmail(), "password123");
-        String schoolBAdminToken = login(schoolB.adminEmail(), "password123");
+        String schoolAAdminToken = login(schoolA.adminEmail(), "Sunju#Test2026");
+        String schoolBAdminToken = login(schoolB.adminEmail(), "Sunju#Test2026");
         String parentToken = inviteAndAcceptParent(schoolA.school().id(), schoolAAdminToken);
 
         var createRequest = new CreateGrievanceRequest(schoolA.school().id(), GrievanceCategory.SAFETY,

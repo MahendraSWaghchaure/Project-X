@@ -66,12 +66,12 @@ class ProfilePhotoUploadTest extends IntegrationTestBase {
     private SchoolFixture createSchoolAndParent(String platformToken) {
         String schoolAdminEmail = unique("photoadmin") + "@test.example";
         var createSchoolRequest = new CreateSchoolRequest(unique("Photo School "), "1 Test Rd", "Pune", null, null,
-                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", schoolAdminEmail, "password123");
+                null, null, null, 18.5204, 73.8567, 300, null, "Admin", "User", schoolAdminEmail, "Sunju#Test2026");
         ResponseEntity<ApiResponse<SchoolResponse>> schoolResponse = exchange(
                 "/schools", HttpMethod.POST, createSchoolRequest, platformToken, new ParameterizedTypeReference<>() {});
         assertSuccess(schoolResponse);
         Long schoolId = schoolResponse.getBody().data().id();
-        String schoolAdminToken = login(schoolAdminEmail, "password123");
+        String schoolAdminToken = login(schoolAdminEmail, "Sunju#Test2026");
 
         var inviteRequest = new InviteParentRequest(unique("parent") + "@test.example", null);
         ResponseEntity<ApiResponse<InviteParentResponse>> inviteResponse = exchange(
@@ -82,7 +82,7 @@ class ProfilePhotoUploadTest extends IntegrationTestBase {
 
         ResponseEntity<ApiResponse<TokenResponse>> acceptResponse = exchange(
                 "/auth/invitations/" + inviteToken + "/accept", HttpMethod.POST,
-                new AcceptInvitationRequest("password123"), null, new ParameterizedTypeReference<>() {});
+                new AcceptInvitationRequest("Sunju#Test2026"), null, new ParameterizedTypeReference<>() {});
         assertSuccess(acceptResponse);
         String parentToken = acceptResponse.getBody().data().accessToken();
 

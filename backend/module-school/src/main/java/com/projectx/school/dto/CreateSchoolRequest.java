@@ -1,5 +1,6 @@
 package com.projectx.school.dto;
 
+import com.projectx.common.validation.StrongPassword;
 import com.projectx.common.validation.Patterns;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -7,7 +8,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import java.time.LocalTime;
 
 public record CreateSchoolRequest(
@@ -27,5 +27,5 @@ public record CreateSchoolRequest(
         @NotBlank String adminFirstName,
         @NotBlank String adminLastName,
         @NotBlank @Email String adminEmail,
-        @NotBlank @Size(min = 8) String adminPassword) {
+        @NotBlank @StrongPassword String adminPassword) {
 }

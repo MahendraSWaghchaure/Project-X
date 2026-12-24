@@ -8,6 +8,7 @@ import com.projectx.common.security.Role;
 import com.projectx.identity.domain.UserAccount;
 import com.projectx.identity.domain.UserStatus;
 import com.projectx.identity.repo.UserAccountRepository;
+import com.projectx.identity.security.TokenService;
 import com.projectx.identity.service.InvitationService;
 import com.projectx.identity.service.UserProvisioningService;
 import com.projectx.people.domain.ParentProfile;
@@ -34,15 +35,17 @@ public class ParentService {
     private final UserProvisioningService userProvisioningService;
     private final InvitationService invitationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final TokenService tokenService;
 
     public ParentService(ParentProfileRepository parentProfileRepository, UserAccountRepository userAccountRepository,
                           UserProvisioningService userProvisioningService, InvitationService invitationService,
-                          ApplicationEventPublisher eventPublisher) {
+                          ApplicationEventPublisher eventPublisher, TokenService tokenService) {
         this.parentProfileRepository = parentProfileRepository;
         this.userAccountRepository = userAccountRepository;
         this.userProvisioningService = userProvisioningService;
         this.invitationService = invitationService;
         this.eventPublisher = eventPublisher;
+        this.tokenService = tokenService;
     }
 
     public InviteParentResponse inviteParent(Long schoolId, InviteParentRequest request) {
@@ -120,6 +123,8 @@ public class ParentService {
         UserAccount account = userAccountRepository.findById(parent.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("No login for this parent"));
         account.setStatus(UserStatus.DISABLED);
+        // Without this a deactivated parent kept using the app until their access token expired.
+        tokenService.revokeAllForUser(account.getId());
         eventPublisher.publishEvent(AuditEvent.of("PARENT_DEACTIVATED", "PARENT_PROFILE", parent.getId(), schoolId,
                 "Parent account " + account.getEmail() + " disabled"));
     }
