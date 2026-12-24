@@ -4,6 +4,8 @@ import com.projectx.attendance.domain.ArrivalOutcome;
 import com.projectx.attendance.domain.CorrectionStatus;
 import com.projectx.attendance.dto.AcademicDtos.AssessmentRequest;
 import com.projectx.attendance.dto.AcademicDtos.AssessmentResponse;
+import com.projectx.attendance.dto.AcademicDtos.AttendanceHistory;
+import com.projectx.attendance.dto.AcademicDtos.ChildSchoolRecord;
 import com.projectx.attendance.dto.AcademicDtos.CommentRequest;
 import com.projectx.attendance.dto.AcademicDtos.CommentResponse;
 import com.projectx.attendance.dto.ArrivalDtos.ArrivalResponse;
@@ -19,6 +21,7 @@ import com.projectx.attendance.service.ArrivalService;
 import com.projectx.attendance.service.AttendanceCorrectionService;
 import com.projectx.attendance.service.AttendanceService;
 import com.projectx.attendance.service.SchoolTime;
+import com.projectx.attendance.service.StudentRecordService;
 import com.projectx.common.web.ApiResponse;
 import com.projectx.common.web.PageResponse;
 import jakarta.validation.Valid;
@@ -48,13 +51,16 @@ public class SchoolAttendanceController {
     private final ArrivalService arrivalService;
     private final AcademicRecordService academicRecordService;
     private final AttendanceCorrectionService attendanceCorrectionService;
+    private final StudentRecordService studentRecordService;
 
     public SchoolAttendanceController(AttendanceService attendanceService, ArrivalService arrivalService,
-                                AcademicRecordService academicRecordService, AttendanceCorrectionService attendanceCorrectionService) {
+                                AcademicRecordService academicRecordService, AttendanceCorrectionService attendanceCorrectionService,
+                                StudentRecordService studentRecordService) {
         this.attendanceService = attendanceService;
         this.arrivalService = arrivalService;
         this.academicRecordService = academicRecordService;
         this.attendanceCorrectionService = attendanceCorrectionService;
+        this.studentRecordService = studentRecordService;
     }
 
     @GetMapping("/schools/{schoolId}/attendance")
@@ -145,5 +151,25 @@ public class SchoolAttendanceController {
     public ApiResponse<CommentResponse> addComment(@PathVariable Long schoolId, @PathVariable Long studentId,
                                                     @Valid @RequestBody CommentRequest request) {
         return ApiResponse.ok(academicRecordService.addComment(schoolId, studentId, request));
+    }
+
+    /** One student's day-by-day attendance plus totals. Defaults to the last 30 days; at most 366 days per call. */
+    @GetMapping("/schools/{schoolId}/students/{studentId}/attendance-history")
+    @PreAuthorize(STAFF)
+    public ApiResponse<AttendanceHistory> attendanceHistory(
+            @PathVariable Long schoolId, @PathVariable Long studentId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ApiResponse.ok(studentRecordService.attendanceHistory(schoolId, studentId, from, to));
+    }
+
+    /** Parent app: a child's attendance, marks and shared teacher comments, for any guardian of that child. */
+    @GetMapping("/parents/me/children/{childId}/school-record")
+    @PreAuthorize("hasRole('PARENT')")
+    public ApiResponse<ChildSchoolRecord> childSchoolRecord(
+            @PathVariable Long childId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ApiResponse.ok(studentRecordService.childSchoolRecord(childId, from, to));
     }
 }

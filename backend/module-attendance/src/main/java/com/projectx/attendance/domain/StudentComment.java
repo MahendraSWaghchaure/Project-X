@@ -31,15 +31,25 @@ public class StudentComment extends Auditable {
     @Column(name = "author_email")
     private String authorEmail;
 
+    /** Visible to the child's guardians in the parent app - opt-in per comment, see V111. */
+    @Column(name = "shared_with_parent", nullable = false)
+    private boolean sharedWithParent;
+
     protected StudentComment() {
     }
 
     public StudentComment(Long schoolId, Long studentId, String text, Long authorUserId, String authorEmail) {
+        this(schoolId, studentId, text, authorUserId, authorEmail, false);
+    }
+
+    public StudentComment(Long schoolId, Long studentId, String text, Long authorUserId, String authorEmail,
+                          boolean sharedWithParent) {
         this.schoolId = schoolId;
         this.studentId = studentId;
         this.text = text;
         this.authorUserId = authorUserId;
         this.authorEmail = authorEmail;
+        this.sharedWithParent = sharedWithParent;
     }
 
     public Long getId() {
@@ -64,5 +74,9 @@ public class StudentComment extends Auditable {
 
     public String getAuthorEmail() {
         return authorEmail;
+    }
+
+    public boolean isSharedWithParent() {
+        return sharedWithParent;
     }
 }

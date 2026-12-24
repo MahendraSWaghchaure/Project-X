@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface StudentCommentRepository extends JpaRepository<StudentComment, Long> {
 
     List<StudentComment> findByStudentId(Long studentId, Pageable pageable);
+
+    List<StudentComment> findByStudentIdAndSharedWithParentTrue(Long studentId, Pageable pageable);
 }
