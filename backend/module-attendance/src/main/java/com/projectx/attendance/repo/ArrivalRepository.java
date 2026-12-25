@@ -30,4 +30,10 @@ public interface ArrivalRepository extends JpaRepository<Arrival, Long> {
     @Query("select a from Arrival a where a.childId in :childIds and a.parentResponse = com.projectx.attendance.domain.ParentResponse.PENDING "
             + "and a.arrivalDate >= :since order by a.driverEventAt desc")
     List<Arrival> findPendingForChildren(@Param("childIds") Collection<Long> childIds, @Param("since") LocalDate since, Pageable pageable);
+
+    /** Students dropped at school on {@code date} whose arrival still waits for the school's attendance mark. */
+    @Query("select distinct a.studentId from Arrival a where a.schoolId = :schoolId and a.arrivalDate = :date "
+            + "and a.kind = com.projectx.attendance.domain.ArrivalKind.SCHOOL_DROP "
+            + "and a.schoolConfirm = com.projectx.attendance.domain.SchoolConfirm.PENDING and a.studentId is not null")
+    List<Long> findStudentsAwaitingSchoolConfirm(@Param("schoolId") Long schoolId, @Param("date") LocalDate date);
 }

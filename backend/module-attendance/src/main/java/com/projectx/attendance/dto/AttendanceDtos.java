@@ -35,6 +35,10 @@ public final class AttendanceDtos {
     public record BulkAttendanceResult(LocalDate date, Long classroomId, int total, int inserted, int updated, int unchanged) {
     }
 
+    /** Result of marking every student still waiting at the school gate as present. */
+    public record ConfirmWaitingResult(LocalDate date, int confirmed, int classrooms) {
+    }
+
     public record AttendanceSummary(long total, long present, long absent, long late, long unmarked, long subscribed,
                                     long nonSubscribed, long mismatches) {
     }
