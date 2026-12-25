@@ -1,0 +1,44 @@
+name: Deploy backend
+
+# Deploys main to the Oracle VM once the CI workflow has passed on it. Skipped until these
+# repository secrets exist (setup steps: DEPLOY.md, "Automatic deploys"):
+#   ORACLE_HOST         - the VM's public IP
+#   ORACLE_SSH_KEY      - private key that the VM restricts to deploy/deploy.sh
+#   ORACLE_KNOWN_HOSTS  - the VM's host key, so the runner can't be sent to an impostor
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # "push" matters: a fork's pull request can also run CI from a branch it named "main".
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HOST: ${{ secrets.ORACLE_HOST }}
+      SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+      KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Not set up yet
+        if: env.HOST == '' || env.SSH_KEY == '' || env.KNOWN_HOSTS == ''
+        run: echo "::warning::Deploy skipped - add the ORACLE_* secrets described in DEPLOY.md."
+
+      - name: Deploy
+        if: env.HOST != '' && env.SSH_KEY != '' && env.KNOWN_HOSTS != ''
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 "ubuntu@$HOST" "$COMMIT"

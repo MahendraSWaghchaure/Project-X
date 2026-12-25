@@ -188,6 +188,16 @@ same walkthrough this environment now supports for real.
   Secrets are read from Infisical only when the app container starts, so after changing one run
   `docker compose -f docker-compose.oracle-test.yml restart app`. Infisical must define
   `FRONTEND_BASE_URL` (the web app's origin): without it, reset and consent links point at localhost.
+- **Automatic deploys (backend-only VM)**: `.github/workflows/deploy.yml` runs `deploy/deploy.sh` on the VM after the CI
+  workflow passes on `main`. Set up once, after a first manual deploy of `main`:
+  1. Create a key used only for this: `ssh-keygen -t ed25519 -f sunju_deploy` (no passphrase).
+  2. On the VM, add one line to `~/.ssh/authorized_keys`, so the key can run the deploy script and nothing else:
+     `restrict,command="/home/ubuntu/Project-X/deploy/deploy.sh" <contents of sunju_deploy.pub>`
+  3. Add the repository secrets `ORACLE_HOST`, `ORACLE_SSH_KEY` (the private key) and `ORACLE_KNOWN_HOSTS`
+     (output of `ssh-keygen -F <vm-ip>` on a computer that already trusts the VM).
+
+  Rolling back the code past a new migration also needs the database restored: Flyway refuses to start when an
+  applied migration is missing from the code.
 - **Backups**: the only state that matters is the `projectx-postgres-data` volume.
   `docker compose -f docker-compose.prod.yml exec postgres pg_dump -U projectx projectx | gzip > backup-$(date +%F).sql.gz`
   periodically (a cron job calling this and copying the file off-VM is worth setting up before
