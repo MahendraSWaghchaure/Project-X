@@ -30,6 +30,8 @@ main() {
         exit 2
     fi
 
+    local previous
+    previous=$(git rev-parse HEAD)
     git checkout --quiet main
     git merge --quiet --ff-only "$commit"
     echo "Deploying $(git rev-parse --short HEAD)"
@@ -38,6 +40,10 @@ main() {
     if ! docker compose -f "$COMPOSE_FILE" up -d --wait --wait-timeout "$HEALTH_TIMEOUT_SECONDS"; then
         echo "The app did not become healthy. On the VM run: docker compose -f $COMPOSE_FILE logs --tail 200 app" >&2
         exit 1
+    fi
+    # Compose does not notice edits inside a mounted file, so Caddy needs a restart to read its new config.
+    if ! git diff --quiet "$previous" HEAD -- deploy/Caddyfile; then
+        docker compose -f "$COMPOSE_FILE" restart caddy
     fi
     # Each build leaves the previous image untagged; without this the disk slowly fills up.
     docker image prune --force > /dev/null
