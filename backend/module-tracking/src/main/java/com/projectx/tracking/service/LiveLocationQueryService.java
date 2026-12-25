@@ -1,13 +1,8 @@
 package com.projectx.tracking.service;
 
-import com.projectx.common.exception.ForbiddenOperationException;
 import com.projectx.common.exception.ResourceNotFoundException;
 import com.projectx.common.security.CurrentUserContext;
 import com.projectx.people.domain.Child;
-import com.projectx.people.domain.ParentProfile;
-import com.projectx.people.repo.ChildRepository;
-import com.projectx.people.repo.ParentProfileRepository;
-import com.projectx.people.service.GuardianAccessService;
 import com.projectx.school.domain.Route;
 import com.projectx.school.domain.Vehicle;
 import com.projectx.school.repo.RouteRepository;
@@ -24,20 +19,14 @@ public class LiveLocationQueryService {
     private final LocationCacheService locationCacheService;
     private final VehicleRepository vehicleRepository;
     private final RouteRepository routeRepository;
-    private final ChildRepository childRepository;
-    private final ParentProfileRepository parentProfileRepository;
-    private final GuardianAccessService guardianAccessService;
+    private final GuardedChildLookup guardedChildLookup;
 
     public LiveLocationQueryService(LocationCacheService locationCacheService, VehicleRepository vehicleRepository,
-                                     RouteRepository routeRepository, ChildRepository childRepository,
-                                     ParentProfileRepository parentProfileRepository,
-                                     GuardianAccessService guardianAccessService) {
+                                     RouteRepository routeRepository, GuardedChildLookup guardedChildLookup) {
         this.locationCacheService = locationCacheService;
         this.vehicleRepository = vehicleRepository;
         this.routeRepository = routeRepository;
-        this.childRepository = childRepository;
-        this.parentProfileRepository = parentProfileRepository;
-        this.guardianAccessService = guardianAccessService;
+        this.guardedChildLookup = guardedChildLookup;
     }
 
     public CachedLocation getVehicleLocation(Long schoolId, Long vehicleId) {
@@ -52,13 +41,7 @@ public class LiveLocationQueryService {
     }
 
     public CachedLocation getMyChildVehicleLocation(Long childId) {
-        Long userId = CurrentUserContext.get().userId();
-        ParentProfile parent = parentProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new ForbiddenOperationException("No parent profile for current user"));
-        Child child = childRepository.findById(childId).orElseThrow(() -> ResourceNotFoundException.of("Child", childId));
-        if (!guardianAccessService.isGuardian(child, parent.getId())) {
-            throw new ForbiddenOperationException("Not a guardian of this child");
-        }
+        Child child = guardedChildLookup.requireMyChild(childId);
         if (child.getRouteId() == null) {
             throw new ResourceNotFoundException("Child is not assigned to a route yet");
         }
