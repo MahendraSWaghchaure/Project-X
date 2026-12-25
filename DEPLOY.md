@@ -180,6 +180,14 @@ same walkthrough this environment now supports for real.
   cd ~/Project-X && git pull
   docker compose -f docker-compose.prod.yml up -d --build
   ```
+- **Backend-only VM (Neon + Upstash + Infisical)**: use `docker-compose.oracle-test.yml` instead, still from `main`:
+  ```sh
+  cd ~/Project-X && git checkout main && git pull
+  docker compose -f docker-compose.oracle-test.yml up -d --build
+  ```
+  Secrets are read from Infisical only when the app container starts, so after changing one run
+  `docker compose -f docker-compose.oracle-test.yml restart app`. Infisical must define
+  `FRONTEND_BASE_URL` (the web app's origin): without it, reset and consent links point at localhost.
 - **Backups**: the only state that matters is the `projectx-postgres-data` volume.
   `docker compose -f docker-compose.prod.yml exec postgres pg_dump -U projectx projectx | gzip > backup-$(date +%F).sql.gz`
   periodically (a cron job calling this and copying the file off-VM is worth setting up before
