@@ -30,8 +30,10 @@ import com.projectx.tracking.domain.Trip;
 import com.projectx.tracking.domain.TripDirection;
 import com.projectx.tracking.repo.TripRepository;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -244,6 +246,21 @@ public class ArrivalService {
             }
             return null;
         });
+    }
+
+    /**
+     * Students dropped at school on {@code date} who are still waiting for the school to mark them, grouped by
+     * classroom (the unit attendance is written in). Students without a classroom are left out: they cannot be marked.
+     */
+    public Map<Long, List<Long>> studentsAwaitingSchoolConfirmByClassroom(Long schoolId, LocalDate date) {
+        List<Long> studentIds = arrivalRepository.findStudentsAwaitingSchoolConfirm(schoolId, date);
+        Map<Long, List<Long>> byClassroom = new TreeMap<>();
+        for (var student : studentRepository.findAllById(studentIds)) {
+            if (schoolId.equals(student.getSchoolId()) && student.getClassroomId() != null) {
+                byClassroom.computeIfAbsent(student.getClassroomId(), k -> new ArrayList<>()).add(student.getId());
+            }
+        }
+        return byClassroom;
     }
 
     public PageResponse<ArrivalResponse> listForSchool(Long schoolId, LocalDate date, ArrivalOutcome outcome, Integer page, Integer size) {

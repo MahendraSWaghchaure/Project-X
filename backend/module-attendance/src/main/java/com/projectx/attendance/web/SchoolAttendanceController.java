@@ -15,6 +15,7 @@ import com.projectx.attendance.dto.AttendanceCorrectionDtos.DecisionRequest;
 import com.projectx.attendance.dto.AttendanceDtos.AttendanceSummary;
 import com.projectx.attendance.dto.AttendanceDtos.BulkAttendanceRequest;
 import com.projectx.attendance.dto.AttendanceDtos.BulkAttendanceResult;
+import com.projectx.attendance.dto.AttendanceDtos.ConfirmWaitingResult;
 import com.projectx.attendance.dto.AttendanceDtos.SheetRow;
 import com.projectx.attendance.service.AcademicRecordService;
 import com.projectx.attendance.service.ArrivalService;
@@ -95,6 +96,12 @@ public class SchoolAttendanceController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ApiResponse.ok(arrivalService.listForSchool(schoolId, date, outcome, page, size));
+    }
+
+    @PostMapping("/schools/{schoolId}/arrivals/confirm-waiting")
+    @PreAuthorize(ADMIN)
+    public ApiResponse<ConfirmWaitingResult> confirmWaitingArrivals(@PathVariable Long schoolId) {
+        return ApiResponse.ok(attendanceService.confirmWaitingArrivals(schoolId));
     }
 
     // ------------------------------------------------------------------ C3 correction requests
