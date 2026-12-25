@@ -8,6 +8,7 @@ import com.projectx.attendance.dto.AttendanceDtos.AttendanceSummary;
 import com.projectx.attendance.dto.AttendanceDtos.BulkAttendanceRequest;
 import com.projectx.attendance.dto.AttendanceDtos.BulkAttendanceResult;
 import com.projectx.attendance.dto.AttendanceDtos.BulkEntry;
+import com.projectx.attendance.dto.AttendanceDtos.ConfirmWaitingResult;
 import com.projectx.attendance.dto.AttendanceDtos.SheetRow;
 import com.projectx.attendance.repo.ClassroomRepository;
 import com.projectx.common.events.AuditEvent;
@@ -22,6 +23,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -177,6 +179,42 @@ public class AttendanceService {
 
         int unchanged = byStudent.size() - counts.inserted - counts.updated;
         return new BulkAttendanceResult(date, request.classroomId(), byStudent.size(), counts.inserted, counts.updated, unchanged);
+    }
+
+    /**
+     * Marks PRESENT, for today, every student the driver dropped at school whose arrival still waits for the school.
+     * Goes through {@link #bulk} per classroom, so the audit trail, the arrival resync and the summary cache behave
+     * exactly as for a hand-marked sheet. Students who already have any mark today are skipped, so a teacher's
+     * ABSENT/LATE mark is never overwritten.
+     */
+    public ConfirmWaitingResult confirmWaitingArrivals(Long schoolId) {
+        CurrentUserContext.requireSchoolAccess(schoolId);
+        LocalDate today = SchoolTime.today();
+        int confirmed = 0;
+        int classrooms = 0;
+        for (Map.Entry<Long, List<Long>> entry : arrivalService.studentsAwaitingSchoolConfirmByClassroom(schoolId, today).entrySet()) {
+            Set<Long> alreadyMarked = markedStudents(entry.getValue(), today);
+            List<BulkEntry> entries = entry.getValue().stream()
+                    .filter(studentId -> !alreadyMarked.contains(studentId))
+                    .map(studentId -> new BulkEntry(studentId, AttendanceStatus.PRESENT))
+                    .toList();
+            if (entries.isEmpty()) {
+                continue;
+            }
+            classrooms++;
+            for (int from = 0; from < entries.size(); from += AttendanceDtos.MAX_BULK_ENTRIES) {
+                List<BulkEntry> chunk = entries.subList(from, Math.min(from + AttendanceDtos.MAX_BULK_ENTRIES, entries.size()));
+                BulkAttendanceResult result = bulk(schoolId, new BulkAttendanceRequest(today, entry.getKey(), chunk));
+                confirmed += result.inserted() + result.updated();
+            }
+        }
+        return new ConfirmWaitingResult(today, confirmed, classrooms);
+    }
+
+    private Set<Long> markedStudents(List<Long> studentIds, LocalDate date) {
+        String ids = "{" + studentIds.stream().map(String::valueOf).collect(Collectors.joining(",")) + "}";
+        return Set.copyOf(jdbc.queryForList("SELECT student_id FROM school_attendance WHERE attendance_date = ? "
+                + "AND student_id = ANY(?::bigint[])", Long.class, Date.valueOf(date), ids));
     }
 
     /** 403 if any entry would change an already-stored status for a TEACHER (see {@link #bulk}'s C3 lock). */
