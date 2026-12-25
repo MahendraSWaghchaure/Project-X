@@ -25,6 +25,10 @@ public interface StudentRepository extends JpaRepository<Student, Long>, JpaSpec
     /** Platform-admin leads: only guardians who consented, only students NOT already Sunju customers. Backed by the partial index idx_students_leads. */
     Page<Student> findByMarketingConsentTrueAndChildIdIsNull(Pageable pageable);
 
+    /** Candidates only - the caller compares whole numbers (PhoneNumbers.canonical). Uses idx_students_school_id_guardian_phone. */
+    @Query("select s from Student s where s.schoolId = :schoolId and right(s.guardianPhone, 10) = :lastTen order by s.id")
+    List<Student> findByGuardianPhoneEnding(@Param("schoolId") Long schoolId, @Param("lastTen") String lastTen);
+
     /** Whole roster size - indexed count, no row fetch (B1 school overview). */
     long countBySchoolId(Long schoolId);
 

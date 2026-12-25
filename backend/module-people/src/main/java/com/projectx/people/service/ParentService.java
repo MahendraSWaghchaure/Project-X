@@ -1,6 +1,7 @@
 package com.projectx.people.service;
 
 import com.projectx.common.events.AuditEvent;
+import com.projectx.common.exception.ConflictException;
 import com.projectx.common.exception.ResourceNotFoundException;
 import com.projectx.common.geo.GeoPoints;
 import com.projectx.common.security.CurrentUserContext;
@@ -67,12 +68,54 @@ public class ParentService {
         return new InviteParentResponse(profile.getId(), user.getEmail(), inviteToken);
     }
 
+    /** The parent a school's child belongs to; {@code inviteToken} is null when that parent already has a working login. */
+    public record SchoolParent(Long parentProfileId, String inviteToken) {
+    }
+
+    /**
+     * Brings a family into a school by email: a new parent is invited, a parent this school invited before is reused (a
+     * brother or sister), with a fresh link if they never set a password. An email that belongs to anyone else is a 409.
+     * Does no access check of its own - the caller must have checked that the current user may act for this school.
+     */
+    public SchoolParent findOrInviteForSchool(Long schoolId, String email, String phone) {
+        UserAccount account = userAccountRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (account == null) {
+            InviteParentResponse invited = provisionParentInvite(schoolId, new InviteParentRequest(email, phone));
+            return new SchoolParent(invited.parentProfileId(), invited.inviteToken());
+        }
+        ParentProfile profile = parentProfileRepository.findByUserId(account.getId())
+                .filter(p -> account.getRole() == Role.PARENT && schoolId.equals(p.getInvitedBySchoolId()))
+                .orElseThrow(() -> new ConflictException("That email is already used by another account"));
+        String token = account.getStatus() == UserStatus.INVITED ? invitationService.reissueInvitation(account.getId()) : null;
+        return new SchoolParent(profile.getId(), token);
+    }
+
+    /** A parent signing up by themselves; {@code phone} is one they have proved is theirs. Position is optional. */
+    public record NewParent(Long schoolId, String email, String password, String firstName, String lastName, String phone,
+                            String address, Double latitude, Double longitude) {
+    }
+
+    /**
+     * Creates a working parent account and returns its user id; an email already in use is a 409. Does no check of its own:
+     * the caller must have verified that this person is a guardian on that school's register.
+     */
+    public Long registerSelf(NewParent parent) {
+        UserAccount user = userProvisioningService.provision(parent.email(), parent.phone(), parent.password(), Role.PARENT, null);
+        ParentProfile profile = new ParentProfile(user.getId(), parent.schoolId(), null, null);
+        profile.completeProfile(parent.firstName(), parent.lastName(), parent.phone(), parent.address(),
+                pointOrNull(parent.latitude(), parent.longitude()));
+        parentProfileRepository.save(profile);
+        return user.getId();
+    }
+
+    private static Point pointOrNull(Double latitude, Double longitude) {
+        return latitude != null && longitude != null ? GeoPoints.toPoint(latitude, longitude) : null;
+    }
+
     public ParentResponse completeMyProfile(CompleteParentProfileRequest request) {
         ParentProfile profile = findByUserIdOrThrow(CurrentUserContext.get().userId());
-        Point homeLocation = (request.latitude() != null && request.longitude() != null)
-                ? GeoPoints.toPoint(request.latitude(), request.longitude())
-                : null;
-        profile.completeProfile(request.firstName(), request.lastName(), request.phone(), request.address(), homeLocation);
+        profile.completeProfile(request.firstName(), request.lastName(), request.phone(), request.address(),
+                pointOrNull(request.latitude(), request.longitude()));
         return toResponse(profile);
     }
 

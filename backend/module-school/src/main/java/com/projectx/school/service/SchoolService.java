@@ -12,6 +12,7 @@ import com.projectx.school.domain.School;
 import com.projectx.school.domain.SchoolAdminProfile;
 import com.projectx.school.domain.SchoolStatus;
 import com.projectx.school.dto.CreateSchoolRequest;
+import com.projectx.school.dto.SchoolDirectoryEntry;
 import com.projectx.school.dto.SchoolResponse;
 import com.projectx.school.dto.UpdateSchoolRequest;
 import com.projectx.school.repo.SchoolAdminProfileRepository;
@@ -33,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class SchoolService {
 
+    private static final int MIN_DIRECTORY_QUERY = 3;
+
     private final SchoolRepository schoolRepository;
     private final SchoolAdminProfileRepository schoolAdminProfileRepository;
     private final UserProvisioningService userProvisioningService;
@@ -44,6 +47,17 @@ public class SchoolService {
         this.schoolAdminProfileRepository = schoolAdminProfileRepository;
         this.userProvisioningService = userProvisioningService;
         this.eventPublisher = eventPublisher;
+    }
+
+    @Transactional(readOnly = true)
+    public List<SchoolDirectoryEntry> searchDirectory(String query) {
+        String text = query.trim();
+        if (text.length() < MIN_DIRECTORY_QUERY) {
+            return List.of();
+        }
+        return schoolRepository.findTop10ByStatusAndNameContainingIgnoreCaseOrStatusAndCityContainingIgnoreCaseOrderByNameAsc(
+                        SchoolStatus.ACTIVE, text, SchoolStatus.ACTIVE, text).stream()
+                .map(s -> new SchoolDirectoryEntry(s.getId(), s.getName(), s.getCity())).toList();
     }
 
     /** Platform admin onboarding flow: create the tenant and its first school admin login atomically. */

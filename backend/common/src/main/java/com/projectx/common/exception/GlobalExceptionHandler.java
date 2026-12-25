@@ -45,6 +45,11 @@ public class GlobalExceptionHandler {
         return respond(HttpStatus.GONE, "GONE", ex.getMessage());
     }
 
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTooManyRequests(TooManyRequestsException ex) {
+        return respond(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", ex.getMessage());
+    }
+
     @ExceptionHandler({ForbiddenOperationException.class, AccessDeniedException.class})
     public ResponseEntity<ApiResponse<Void>> handleForbidden(RuntimeException ex) {
         return respond(HttpStatus.FORBIDDEN, "FORBIDDEN", ex.getMessage());

@@ -209,7 +209,39 @@ admins notified AFTER_COMMIT through the existing dispatcher).
 driver/student data goes through the `VehicleDriverGateway` interface implemented in `module-people`; `module-grievance` stays
 a leaf and gets display names and link verification from the `GrievanceDirectory` interface implemented in `app`.
 
-## 8. What this document is not
+## 8. School bus requests: two approvals (`module-attendance`)
+
+A student already on the roster gets the bus through a `transport_requests` row, so nobody types the child's details again:
+`PENDING_PLATFORM` (Sunju: bus inspected, driver's papers verified) -> `PENDING_SCHOOL` (school admin or principal) -> `APPROVED`,
+or `REJECTED` from either pending step. Only the school's approval creates the `children` row, invites the parent and links them.
+
+- `RouteReadinessService` works out the blockers (`TransportBlocker`) live. Both approvals re-check them, because a bus can fail
+  an inspection between the two. An inspection is a `vehicle_inspections` row; the newest one counts and it has a validity date.
+- `driver_profiles.is_platform_verified` is separate from the school's own verification tick. A private driver
+  (`is_self_registered`) cannot be hired until the platform has verified them, and a changed licence resets the check.
+- The endpoints are split by role: the platform cannot give the school's approval, and the school cannot give the platform's.
+- One open request per student is a partial unique index; two people deciding at once is an optimistic-lock 409.
+- Not gated: a school admin assigning a route directly to a child who is already a Sunju rider.
+
+## 9. Parent self-registration (`module-attendance`)
+
+A parent whose child is already on the register signs up alone: `POST /public/parent-registrations` (school + mobile number),
+`/verify` (6-digit code), `/complete` (account + one bus request per child). It proves one thing, that the person holds the
+number on the school's record, and nothing about a child is returned before that.
+
+- **No oracle.** A number that matches nobody gets the same response, the same row and the same errors as one that does;
+  `code_hash` is simply null. "No match" is a message to the school office (`/help`), never an answer to the sender.
+- **The code goes to the contact on the record**, not to what was typed. SMS always; email too when every matched record has
+  the same address. A number on more than 8 records counts as no match (an office number typed in for a whole class).
+- **Limits:** 10 minutes and 5 guesses per code (one conditional `UPDATE` spends a guess), 5 codes per number per day,
+  30 minutes to finish after verifying, plus `RateLimitFilter` per IP. Session token and code are stored only as hashes, the
+  code salted with the token. The code never reaches `notification_records`. Rows are deleted after two days.
+- `projectx.parent-registration.expose-dev-code` returns the code in the response. Tests and local runs only, default false.
+- The request starts at `NEEDS_ROUTE`: the school picks a route and stop, then the two approvals of section 8 apply. A platform
+  rejection sends it back to `NEEDS_ROUTE`, because it is about the bus, not the family.
+- `guardian_consent_at` on the request records that the parent agreed. The home address and position go to the school only.
+
+## 10. What this document is not
 
 None of the above makes a single free-tier VM serve literally millions of concurrent users — that
 requires more compute, more database capacity, and a real message broker, which are hosting-tier

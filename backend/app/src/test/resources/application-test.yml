@@ -22,6 +22,11 @@ projectx:
       consent-respond-per-minute: 500
       inquiry-per-minute: 500
       consent-link-per-minute: 500
+      school-search-per-minute: 500
+      parent-registration-per-minute: 500
   consent:
     # Local/test only: lets the integration tests read the SMS link (no SMS provider exists here). Never enabled in prod.
     expose-dev-link: true
+  parent-registration:
+    # Same reason as above: the tests need the code that would arrive by SMS. Never enabled in prod.
+    expose-dev-code: true

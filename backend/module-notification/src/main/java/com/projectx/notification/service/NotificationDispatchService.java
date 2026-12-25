@@ -29,6 +29,8 @@ public class NotificationDispatchService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationDispatchService.class);
 
+    private static final int MAX_CONTACT = 64;
+
     private final UserAccountRepository userAccountRepository;
     private final NotificationRecordRepository notificationRecordRepository;
     private final SmsSender smsSender;
@@ -70,21 +72,36 @@ public class NotificationDispatchService {
      */
     @Async("notificationExecutor")
     public void dispatchSmsToNumber(String phone, String templateKey, String body, String loggedBody) {
+        sendExternal(maskPhone(phone), NotificationChannel.SMS, templateKey, loggedBody, () -> smsSender.send(phone, body));
+    }
+
+    /** The email twin of {@link #dispatchSmsToNumber}: an address that is not a user account, with the secret kept out of the log row. */
+    @Async("notificationExecutor")
+    public void dispatchEmailToAddress(String email, String templateKey, String subject, String body, String loggedBody) {
+        sendExternal(maskEmail(email), NotificationChannel.EMAIL, templateKey, loggedBody, () -> emailSender.send(email, subject, body));
+    }
+
+    private void sendExternal(String maskedContact, NotificationChannel channel, String templateKey, String loggedBody, Runnable action) {
         NotificationStatus status;
         String failureReason = null;
         try {
-            retryingChannelDispatcher.send(() -> smsSender.send(phone, body));
+            retryingChannelDispatcher.send(action);
             status = NotificationStatus.SENT;
         } catch (ChannelNotConfiguredException e) {
             status = NotificationStatus.SKIPPED_NOT_CONFIGURED;
             failureReason = e.getMessage();
         } catch (Exception e) {
-            log.error("External SMS dispatch exhausted retries: template={}", templateKey, e);
+            log.error("External dispatch exhausted retries: channel={} template={}", channel, templateKey, e);
             status = NotificationStatus.DEAD_LETTERED;
             failureReason = e.getMessage();
         }
-        notificationRecordRepository.save(NotificationRecord.external(maskPhone(phone), NotificationChannel.SMS, templateKey,
-                loggedBody, status, failureReason));
+        notificationRecordRepository.save(NotificationRecord.external(maskedContact, channel, templateKey, loggedBody, status, failureReason));
+    }
+
+    /** a***@example.com, cut to fit notification_records.recipient_contact. */
+    static String maskEmail(String email) {
+        String masked = email.charAt(0) + "***" + email.substring(Math.max(email.indexOf('@'), 0));
+        return masked.length() <= MAX_CONTACT ? masked : masked.substring(0, MAX_CONTACT);
     }
 
     static String maskPhone(String phone) {

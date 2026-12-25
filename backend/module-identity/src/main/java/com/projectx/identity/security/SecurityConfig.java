@@ -34,6 +34,8 @@ public class SecurityConfig {
             "/drivers/register",
             // Public, unauthenticated, rate-limited (RateLimitFilter) - see PublicConsentController / PublicInquiryController.
             "/public/consent/*", "/public/consent/*/respond", "/public/inquiries",
+            // Same again - see PublicSchoolController / ParentRegistrationController.
+            "/public/schools", "/public/parent-registrations", "/public/parent-registrations/*",
             "/actuator/health/**", "/actuator/info",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
             "/ws/**",

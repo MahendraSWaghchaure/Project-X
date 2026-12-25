@@ -75,6 +75,14 @@ public class DriverProfile extends Auditable {
     @Column(name = "verified_by_user_id")
     private Long verifiedByUserId;
 
+    /** Signed up on their own with a private vehicle; stays true after a school hires them. Only the platform may verify such a driver. */
+    @Column(name = "is_self_registered", nullable = false)
+    private boolean selfRegistered;
+
+    /** The current VERIFIED status comes from the platform's own document check rather than the driver's school. */
+    @Column(name = "is_platform_verified", nullable = false)
+    private boolean platformVerified;
+
     @Column(name = "address", length = 500)
     private String address;
 
@@ -214,9 +222,30 @@ public class DriverProfile extends Auditable {
         return verifiedByUserId;
     }
 
+    /** Any status other than VERIFIED also ends the platform's approval. */
     public void updateVerification(DriverVerificationStatus status, Long verifiedByUserId) {
         this.verificationStatus = status;
         this.verifiedAt = Instant.now();
         this.verifiedByUserId = verifiedByUserId;
+        if (status != DriverVerificationStatus.VERIFIED) {
+            this.platformVerified = false;
+        }
+    }
+
+    public void updatePlatformVerification(DriverVerificationStatus status, Long verifiedByUserId) {
+        updateVerification(status, verifiedByUserId);
+        this.platformVerified = status == DriverVerificationStatus.VERIFIED;
+    }
+
+    public boolean isPlatformVerified() {
+        return platformVerified;
+    }
+
+    public boolean isSelfRegistered() {
+        return selfRegistered;
+    }
+
+    public void markSelfRegistered() {
+        this.selfRegistered = true;
     }
 }

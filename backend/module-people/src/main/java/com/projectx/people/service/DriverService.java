@@ -83,13 +83,16 @@ public class DriverService {
         DriverProfile driver = new DriverProfile(user.getId(), null, request.firstName(), request.lastName(),
                 request.phone(), request.licenseNumber(), request.licenseExpiry(), null);
         driver.setVehicleId(vehicle.getId());
+        driver.markSelfRegistered();
         return DriverResponse.from(driverProfileRepository.save(driver));
     }
 
     /** The pool of self-registered drivers no school has claimed yet - any school admin can browse it. */
     @Transactional(readOnly = true)
     public List<DriverResponse> listIndependentDrivers() {
-        return driverProfileRepository.findBySchoolIdIsNull().stream().map(DriverResponse::from).toList();
+        List<DriverProfile> drivers = driverProfileRepository.findBySchoolIdIsNull();
+        Map<Long, String> vehicleNumbers = vehicleNumbers(drivers);
+        return drivers.stream().map(d -> DriverResponse.from(d, vehicleNumbers.get(d.getVehicleId()))).toList();
     }
 
     /** A school "hires" an independent driver: their profile, their vehicle, and their login all move to this school. */
@@ -99,6 +102,9 @@ public class DriverService {
                 .orElseThrow(() -> ResourceNotFoundException.of("Driver", driverId));
         if (!driver.isIndependent()) {
             throw new ForbiddenOperationException("This driver already belongs to a school");
+        }
+        if (!driver.isPlatformVerified()) {
+            throw new ConflictException("Sunju has not verified this driver's documents yet");
         }
 
         driver.setSchoolId(schoolId);
@@ -147,8 +153,16 @@ public class DriverService {
                 && driverProfileRepository.existsByLicenseNumberIgnoreCase(request.licenseNumber())) {
             throw new ConflictException("License already registered: " + request.licenseNumber());
         }
+        boolean licenseChanged = !driver.getLicenseNumber().equalsIgnoreCase(request.licenseNumber())
+                || !Objects.equals(driver.getLicenseExpiry(), request.licenseExpiry());
         driver.updateDetails(request.firstName(), request.lastName(), request.phone(), request.licenseNumber(),
                 request.licenseExpiry(), request.baseSalaryMonthly());
+        if (licenseChanged && driver.isPlatformVerified()) {
+            // The platform approved a different licence, so its approval cannot carry over to this one.
+            driver.updateVerification(DriverVerificationStatus.PENDING, CurrentUserContext.get().userId());
+            eventPublisher.publishEvent(AuditEvent.of("DRIVER_VERIFICATION_CHANGED", "DRIVER_PROFILE", driver.getId(), schoolId,
+                    "Licence details changed; platform verification needed again"));
+        }
         if (request.address() != null) {
             driver.setAddress(blankToNull(request.address()));
         }
@@ -164,15 +178,38 @@ public class DriverService {
                 driver.getFirstName() + " " + driver.getLastName() + " terminated"));
     }
 
-    /** School admin sets a driver's background-verification status - the badge a parent sees before trusting them with their child. */
+    /**
+     * Sets a driver's background-verification status - the badge a parent sees before trusting them with their child.
+     * A school does this for the drivers it employs; a private (self-registered) driver's papers are checked by the platform only.
+     */
     public DriverResponse updateVerificationStatus(Long schoolId, Long driverId, DriverVerificationStatus status) {
         CurrentUserContext.requireSchoolAccess(schoolId);
+        if (CurrentUserContext.get().role() == Role.PLATFORM_ADMIN) {
+            return applyPlatformVerification(findWithinSchool(schoolId, driverId), status);
+        }
         DriverProfile driver = findWithinSchool(schoolId, driverId);
+        if (driver.isSelfRegistered()) {
+            throw new ForbiddenOperationException("Sunju verifies the documents of private drivers");
+        }
         CurrentUser actor = CurrentUserContext.get();
         driver.updateVerification(status, actor.userId());
         eventPublisher.publishEvent(AuditEvent.of("DRIVER_VERIFICATION_CHANGED", "DRIVER_PROFILE", driver.getId(), schoolId,
                 "Verification status set to " + status));
         return DriverResponse.from(driver);
+    }
+
+    /** Platform-admin only (enforced by PlatformDriverController): works for any driver, hired or not. */
+    public DriverResponse verifyAsPlatform(Long driverId, DriverVerificationStatus status) {
+        DriverProfile driver = driverProfileRepository.findById(driverId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Driver", driverId));
+        return applyPlatformVerification(driver, status);
+    }
+
+    private DriverResponse applyPlatformVerification(DriverProfile driver, DriverVerificationStatus status) {
+        driver.updatePlatformVerification(status, CurrentUserContext.get().userId());
+        eventPublisher.publishEvent(AuditEvent.of("DRIVER_VERIFICATION_CHANGED", "DRIVER_PROFILE", driver.getId(),
+                driver.getSchoolId(), "Platform set verification status to " + status));
+        return DriverResponse.from(driver, vehicleNumber(driver));
     }
 
     public DriverResponse linkInsurancePolicy(Long schoolId, Long driverId, Long insurancePolicyId) {

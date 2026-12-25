@@ -26,6 +26,10 @@ public class RateLimitProperties {
     private int consentRespondPerMinute = 10;
     /** Public, unauthenticated: POST /public/inquiries (footer contact form). */
     private int inquiryPerMinute = 5;
+    /** Public, unauthenticated: GET /public/schools (search while typing). */
+    private int schoolSearchPerMinute = 30;
+    /** Public, unauthenticated: POST /public/parent-registrations (asks for a code), and separately its verify/complete/help steps. */
+    private int parentRegistrationPerMinute = 10;
     /** Authenticated but sends an SMS to a third party: POST /schools/{id}/students/{id}/consent-link. */
     private int consentLinkPerMinute = 20;
     /**
@@ -69,6 +73,22 @@ public class RateLimitProperties {
 
     public void setInquiryPerMinute(int inquiryPerMinute) {
         this.inquiryPerMinute = inquiryPerMinute;
+    }
+
+    public int getSchoolSearchPerMinute() {
+        return schoolSearchPerMinute;
+    }
+
+    public void setSchoolSearchPerMinute(int schoolSearchPerMinute) {
+        this.schoolSearchPerMinute = schoolSearchPerMinute;
+    }
+
+    public int getParentRegistrationPerMinute() {
+        return parentRegistrationPerMinute;
+    }
+
+    public void setParentRegistrationPerMinute(int parentRegistrationPerMinute) {
+        this.parentRegistrationPerMinute = parentRegistrationPerMinute;
     }
 
     public int getConsentLinkPerMinute() {

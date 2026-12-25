@@ -3,9 +3,11 @@ package com.projectx.app;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.projectx.common.web.ApiResponse;
+import com.projectx.people.domain.DriverVerificationStatus;
 import com.projectx.people.dto.CreateDriverRequest;
 import com.projectx.people.dto.DriverResponse;
 import com.projectx.people.dto.DriverSelfRegisterRequest;
+import com.projectx.people.dto.UpdateDriverVerificationRequest;
 import com.projectx.school.domain.VehicleType;
 import com.projectx.school.dto.CreateSchoolRequest;
 import com.projectx.school.dto.SchoolResponse;
@@ -51,10 +53,24 @@ class DriverIndependentFlowTest extends IntegrationTestBase {
 
         CreatedSchool created = createSchool(platformToken);
         String schoolAdminToken = login(created.adminEmail(), "Sunju#Test2026");
-        ResponseEntity<ApiResponse<DriverResponse>> claimResponse = exchange(
-                "/schools/" + created.school().id() + "/drivers/" + driver.id() + "/claim", HttpMethod.POST, null,
+        String claimPath = "/schools/" + created.school().id() + "/drivers/" + driver.id() + "/claim";
+        // Nobody can hire a private driver until the platform has checked their papers.
+        assertStatus(this.<DriverResponse>exchange(claimPath, HttpMethod.POST, null, schoolAdminToken,
+                new ParameterizedTypeReference<>() {}), HttpStatus.CONFLICT);
+        String verifyPath = "/platform-admin/drivers/" + driver.id() + "/verification";
+        var verified = new UpdateDriverVerificationRequest(DriverVerificationStatus.VERIFIED);
+        assertStatus(this.<DriverResponse>exchange(verifyPath, HttpMethod.PATCH, verified, schoolAdminToken,
+                new ParameterizedTypeReference<>() {}), HttpStatus.FORBIDDEN);
+        assertSuccess(this.<DriverResponse>exchange(verifyPath, HttpMethod.PATCH, verified, platformToken,
+                new ParameterizedTypeReference<>() {}));
+
+        ResponseEntity<ApiResponse<DriverResponse>> claimResponse = exchange(claimPath, HttpMethod.POST, null,
                 schoolAdminToken, new ParameterizedTypeReference<>() {});
         assertSuccess(claimResponse);
+        // Being hired does not hand the document check over to the school.
+        assertStatus(this.<DriverResponse>exchange("/schools/" + created.school().id() + "/drivers/" + driver.id() + "/verification",
+                HttpMethod.PATCH, new UpdateDriverVerificationRequest(DriverVerificationStatus.REJECTED), schoolAdminToken,
+                new ParameterizedTypeReference<>() {}), HttpStatus.FORBIDDEN);
         assertThat(claimResponse.getBody().data().schoolId()).isEqualTo(created.school().id());
 
         ResponseEntity<ApiResponse<List<DriverResponse>>> poolAfterClaim = exchange(
