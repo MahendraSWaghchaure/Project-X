@@ -91,6 +91,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 new LimitRule("/public/consent/*", properties.getConsentViewPerMinute()),
                 new LimitRule("/public/consent/*/respond", properties.getConsentRespondPerMinute()),
                 new LimitRule("/public/inquiries", properties.getInquiryPerMinute()),
+                new LimitRule("/public/schools", properties.getSchoolSearchPerMinute()),
+                new LimitRule("/public/parent-registrations", properties.getParentRegistrationPerMinute()),
+                new LimitRule("/public/parent-registrations/*", properties.getParentRegistrationPerMinute()),
                 new LimitRule("/schools/*/students/*/consent-link", properties.getConsentLinkPerMinute())
         );
     }

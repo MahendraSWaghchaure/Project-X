@@ -223,7 +223,25 @@ or `REJECTED` from either pending step. Only the school's approval creates the `
 - One open request per student is a partial unique index; two people deciding at once is an optimistic-lock 409.
 - Not gated: a school admin assigning a route directly to a child who is already a Sunju rider.
 
-## 9. What this document is not
+## 9. Parent self-registration (`module-attendance`)
+
+A parent whose child is already on the register signs up alone: `POST /public/parent-registrations` (school + mobile number),
+`/verify` (6-digit code), `/complete` (account + one bus request per child). It proves one thing, that the person holds the
+number on the school's record, and nothing about a child is returned before that.
+
+- **No oracle.** A number that matches nobody gets the same response, the same row and the same errors as one that does;
+  `code_hash` is simply null. "No match" is a message to the school office (`/help`), never an answer to the sender.
+- **The code goes to the contact on the record**, not to what was typed. SMS always; email too when every matched record has
+  the same address. A number on more than 8 records counts as no match (an office number typed in for a whole class).
+- **Limits:** 10 minutes and 5 guesses per code (one conditional `UPDATE` spends a guess), 5 codes per number per day,
+  30 minutes to finish after verifying, plus `RateLimitFilter` per IP. Session token and code are stored only as hashes, the
+  code salted with the token. The code never reaches `notification_records`. Rows are deleted after two days.
+- `projectx.parent-registration.expose-dev-code` returns the code in the response. Tests and local runs only, default false.
+- The request starts at `NEEDS_ROUTE`: the school picks a route and stop, then the two approvals of section 8 apply. A platform
+  rejection sends it back to `NEEDS_ROUTE`, because it is about the bus, not the family.
+- `guardian_consent_at` on the request records that the parent agreed. The home address and position go to the school only.
+
+## 10. What this document is not
 
 None of the above makes a single free-tier VM serve literally millions of concurrent users — that
 requires more compute, more database capacity, and a real message broker, which are hosting-tier

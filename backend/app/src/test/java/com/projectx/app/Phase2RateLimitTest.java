@@ -23,7 +23,9 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {
         "projectx.security.rate-limit.inquiry-per-minute=3",
         "projectx.security.rate-limit.consent-view-per-minute=4",
-        "projectx.security.rate-limit.consent-respond-per-minute=2"})
+        "projectx.security.rate-limit.consent-respond-per-minute=2",
+        "projectx.security.rate-limit.school-search-per-minute=2",
+        "projectx.security.rate-limit.parent-registration-per-minute=2"})
 class Phase2RateLimitTest extends IntegrationTestBase {
 
     private static Map<String, String> ip() {
@@ -65,5 +67,24 @@ class Phase2RateLimitTest extends IntegrationTestBase {
         }
         assertStatus(this.<Map<String, Object>>exchangeWithHeaders("/public/consent/" + token + "/respond", HttpMethod.POST, Map.of("consent", true),
                 null, client, new ParameterizedTypeReference<>() {}), HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @Test
+    void parentRegistrationAndSchoolSearchAreLimitedPerClient() {
+        Map<String, String> client = ip();
+        for (int i = 0; i < 2; i++) {
+            assertStatus(post("/public/parent-registrations", client), HttpStatus.BAD_REQUEST);
+            assertStatus(post("/public/parent-registrations/verify", client), HttpStatus.BAD_REQUEST);
+            assertStatus(this.<Object>exchangeWithHeaders("/public/schools?q=abc", HttpMethod.GET, null, null, client,
+                    new ParameterizedTypeReference<>() {}), HttpStatus.OK);
+        }
+        assertStatus(post("/public/parent-registrations", client), HttpStatus.TOO_MANY_REQUESTS);
+        assertStatus(post("/public/parent-registrations/verify", client), HttpStatus.TOO_MANY_REQUESTS);
+        assertStatus(this.<Object>exchangeWithHeaders("/public/schools?q=abc", HttpMethod.GET, null, null, client,
+                new ParameterizedTypeReference<>() {}), HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    private ResponseEntity<ApiResponse<Object>> post(String path, Map<String, String> client) {
+        return exchangeWithHeaders(path, HttpMethod.POST, Map.of(), null, client, new ParameterizedTypeReference<>() {});
     }
 }

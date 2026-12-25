@@ -1,7 +1,9 @@
 package com.projectx.attendance.web;
 
 import com.projectx.attendance.domain.TransportRequestStatus;
+import com.projectx.attendance.dto.TransportRequestDtos.ChooseRouteRequest;
 import com.projectx.attendance.dto.TransportRequestDtos.CreateTransportRequest;
+import com.projectx.attendance.dto.TransportRequestDtos.MyTransportRequestResponse;
 import com.projectx.attendance.dto.TransportRequestDtos.RejectTransportRequest;
 import com.projectx.attendance.dto.TransportRequestDtos.TransportApprovalResponse;
 import com.projectx.attendance.dto.TransportRequestDtos.TransportRequestResponse;
@@ -9,6 +11,7 @@ import com.projectx.attendance.service.TransportRequestService;
 import com.projectx.common.web.ApiResponse;
 import com.projectx.common.web.PageResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +31,7 @@ public class TransportRequestController {
 
     private static final String SCHOOL = "hasRole('SCHOOL_ADMIN')";
     private static final String PLATFORM = "hasRole('PLATFORM_ADMIN')";
+    private static final String PARENT = "hasRole('PARENT')";
 
     private final TransportRequestService service;
 
@@ -49,6 +53,25 @@ public class TransportRequestController {
             @RequestParam(required = false) Long studentId, @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ApiResponse.ok(service.listForSchool(schoolId, status, studentId, page, size));
+    }
+
+    @PostMapping("/schools/{schoolId}/transport-requests/{requestId}/route")
+    @PreAuthorize(SCHOOL)
+    public ApiResponse<TransportRequestResponse> chooseRoute(@PathVariable Long schoolId, @PathVariable Long requestId,
+                                                             @Valid @RequestBody ChooseRouteRequest request) {
+        return ApiResponse.ok(service.chooseRoute(schoolId, requestId, request));
+    }
+
+    @GetMapping("/parents/me/transport-requests")
+    @PreAuthorize(PARENT)
+    public ApiResponse<List<MyTransportRequestResponse>> listMine() {
+        return ApiResponse.ok(service.listMine());
+    }
+
+    @PostMapping("/parents/me/transport-requests/{requestId}/cancel")
+    @PreAuthorize(PARENT)
+    public ApiResponse<MyTransportRequestResponse> cancelMine(@PathVariable Long requestId) {
+        return ApiResponse.ok(service.cancelMine(requestId));
     }
 
     @PostMapping("/schools/{schoolId}/transport-requests/{requestId}/approve")

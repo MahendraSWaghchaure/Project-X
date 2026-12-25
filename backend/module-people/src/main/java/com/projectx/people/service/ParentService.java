@@ -90,12 +90,32 @@ public class ParentService {
         return new SchoolParent(profile.getId(), token);
     }
 
+    /** A parent signing up by themselves; {@code phone} is one they have proved is theirs. Position is optional. */
+    public record NewParent(Long schoolId, String email, String password, String firstName, String lastName, String phone,
+                            String address, Double latitude, Double longitude) {
+    }
+
+    /**
+     * Creates a working parent account and returns its user id; an email already in use is a 409. Does no check of its own:
+     * the caller must have verified that this person is a guardian on that school's register.
+     */
+    public Long registerSelf(NewParent parent) {
+        UserAccount user = userProvisioningService.provision(parent.email(), parent.phone(), parent.password(), Role.PARENT, null);
+        ParentProfile profile = new ParentProfile(user.getId(), parent.schoolId(), null, null);
+        profile.completeProfile(parent.firstName(), parent.lastName(), parent.phone(), parent.address(),
+                pointOrNull(parent.latitude(), parent.longitude()));
+        parentProfileRepository.save(profile);
+        return user.getId();
+    }
+
+    private static Point pointOrNull(Double latitude, Double longitude) {
+        return latitude != null && longitude != null ? GeoPoints.toPoint(latitude, longitude) : null;
+    }
+
     public ParentResponse completeMyProfile(CompleteParentProfileRequest request) {
         ParentProfile profile = findByUserIdOrThrow(CurrentUserContext.get().userId());
-        Point homeLocation = (request.latitude() != null && request.longitude() != null)
-                ? GeoPoints.toPoint(request.latitude(), request.longitude())
-                : null;
-        profile.completeProfile(request.firstName(), request.lastName(), request.phone(), request.address(), homeLocation);
+        profile.completeProfile(request.firstName(), request.lastName(), request.phone(), request.address(),
+                pointOrNull(request.latitude(), request.longitude()));
         return toResponse(profile);
     }
 
