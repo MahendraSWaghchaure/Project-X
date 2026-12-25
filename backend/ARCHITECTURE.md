@@ -209,7 +209,21 @@ admins notified AFTER_COMMIT through the existing dispatcher).
 driver/student data goes through the `VehicleDriverGateway` interface implemented in `module-people`; `module-grievance` stays
 a leaf and gets display names and link verification from the `GrievanceDirectory` interface implemented in `app`.
 
-## 8. What this document is not
+## 8. School bus requests: two approvals (`module-attendance`)
+
+A student already on the roster gets the bus through a `transport_requests` row, so nobody types the child's details again:
+`PENDING_PLATFORM` (Sunju: bus inspected, driver's papers verified) -> `PENDING_SCHOOL` (school admin or principal) -> `APPROVED`,
+or `REJECTED` from either pending step. Only the school's approval creates the `children` row, invites the parent and links them.
+
+- `RouteReadinessService` works out the blockers (`TransportBlocker`) live. Both approvals re-check them, because a bus can fail
+  an inspection between the two. An inspection is a `vehicle_inspections` row; the newest one counts and it has a validity date.
+- `driver_profiles.is_platform_verified` is separate from the school's own verification tick. A private driver
+  (`is_self_registered`) cannot be hired until the platform has verified them, and a changed licence resets the check.
+- The endpoints are split by role: the platform cannot give the school's approval, and the school cannot give the platform's.
+- One open request per student is a partial unique index; two people deciding at once is an optimistic-lock 409.
+- Not gated: a school admin assigning a route directly to a child who is already a Sunju rider.
+
+## 9. What this document is not
 
 None of the above makes a single free-tier VM serve literally millions of concurrent users — that
 requires more compute, more database capacity, and a real message broker, which are hosting-tier
