@@ -1,6 +1,7 @@
 package com.projectx.tracking.service;
 
 import com.projectx.common.geo.GeoPoints;
+import com.projectx.common.schedule.TransportHours;
 import com.projectx.school.domain.Vehicle;
 import com.projectx.tracking.domain.Trip;
 import com.projectx.tracking.domain.TripStatus;
@@ -31,12 +32,14 @@ public class LocationIngestService {
     private final TripRepository tripRepository;
     private final VehicleLocationPingRepository pingRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransportHours transportHours;
 
     public LocationIngestService(TripRepository tripRepository, VehicleLocationPingRepository pingRepository,
-                                  ApplicationEventPublisher eventPublisher) {
+                                  ApplicationEventPublisher eventPublisher, TransportHours transportHours) {
         this.tripRepository = tripRepository;
         this.pingRepository = pingRepository;
         this.eventPublisher = eventPublisher;
+        this.transportHours = transportHours;
     }
 
     public void recordPing(Vehicle vehicle, double latitude, double longitude, Double speedKmh, Double headingDegrees, Instant recordedAt) {
@@ -46,6 +49,9 @@ public class LocationIngestService {
         VehicleLocationPing previousPing = pingRepository.findTopByVehicleIdOrderByRecordedAtDesc(vehicle.getId()).orElse(null);
         Point point = GeoPoints.toPoint(latitude, longitude);
         Long tripId = activeTrip != null ? activeTrip.getId() : null;
+        if (tripId != null) {
+            transportHours.recordRideActivity();
+        }
 
         pingRepository.save(new VehicleLocationPing(vehicle.getId(), tripId, point, speedKmh, headingDegrees, recordedAt));
 

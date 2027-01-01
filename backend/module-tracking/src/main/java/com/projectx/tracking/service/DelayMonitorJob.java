@@ -1,5 +1,6 @@
 package com.projectx.tracking.service;
 
+import com.projectx.common.schedule.TransportHours;
 import com.projectx.school.domain.School;
 import com.projectx.school.repo.SchoolRepository;
 import com.projectx.tracking.domain.Trip;
@@ -14,7 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * "Excessive delay after end of school day" from the product spec. India-only product for now,
@@ -31,17 +32,28 @@ public class DelayMonitorJob {
     private final TripRepository tripRepository;
     private final SchoolRepository schoolRepository;
     private final GeofenceEvaluationService geofenceEvaluationService;
+    private final TransportHours transportHours;
+    private final TransactionTemplate transactionTemplate;
 
     public DelayMonitorJob(TripRepository tripRepository, SchoolRepository schoolRepository,
-                            GeofenceEvaluationService geofenceEvaluationService) {
+                            GeofenceEvaluationService geofenceEvaluationService, TransportHours transportHours,
+                            TransactionTemplate transactionTemplate) {
         this.tripRepository = tripRepository;
         this.schoolRepository = schoolRepository;
         this.geofenceEvaluationService = geofenceEvaluationService;
+        this.transportHours = transportHours;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Scheduled(fixedDelayString = "${projectx.tracking.delay-monitor.interval-ms:120000}")
-    @Transactional
-    public void checkForDelays() {
+    public void scheduledRun() {
+        // Checked before the transaction starts: opening one takes a connection, which alone wakes the database.
+        if (transportHours.isActive()) {
+            transactionTemplate.executeWithoutResult(status -> checkForDelays());
+        }
+    }
+
+    private void checkForDelays() {
         LocalTime nowIndia = LocalTime.now(INDIA_ZONE);
         List<Trip> activeTrips = tripRepository.findByStatusIn(List.of(TripStatus.IN_PROGRESS, TripStatus.DELAYED));
 

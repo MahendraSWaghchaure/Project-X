@@ -41,6 +41,12 @@ main() {
         echo "The app did not become healthy. On the VM run: docker compose -f $COMPOSE_FILE logs --tail 200 app" >&2
         exit 1
     fi
+    # The container health check only covers the app itself, so check the database and Redis once here.
+    if ! docker compose -f "$COMPOSE_FILE" exec -T app \
+        curl -fsS --max-time 20 --retry 3 --retry-all-errors -o /dev/null http://localhost:8080/actuator/health; then
+        echo "The app started but cannot reach the database or Redis. On the VM run: docker compose -f $COMPOSE_FILE logs --tail 200 app" >&2
+        exit 1
+    fi
     # Compose does not notice edits inside a mounted file, so Caddy needs a restart to read its new config.
     if ! git diff --quiet "$previous" HEAD -- deploy/Caddyfile; then
         docker compose -f "$COMPOSE_FILE" restart caddy

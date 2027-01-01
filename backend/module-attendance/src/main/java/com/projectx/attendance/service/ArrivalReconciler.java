@@ -2,6 +2,7 @@ package com.projectx.attendance.service;
 
 import com.projectx.common.events.ChildTripEventType;
 import com.projectx.common.events.ChildTripStatusChangedEvent;
+import com.projectx.common.schedule.TransportHours;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -37,7 +38,8 @@ import org.springframework.stereotype.Component;
  * <p><b>Polling interval (documented choice):</b> default lowered from 60s to 15s. The outbox step's
  * query is a tiny partial-index scan ({@code WHERE processed_at IS NULL}) bounded by batch-size/max-batches
  * regardless of frequency, so polling 4x more often does not add meaningful load - it just shrinks the
- * worst-case recovery window for a crash/executor-rejection scenario from up to 60s to up to 15s.
+ * worst-case recovery window for a crash/executor-rejection scenario from up to 60s to up to 15s. Outside
+ * {@link TransportHours} it does not poll at all, so the hosted database can sleep.
  */
 @Component
 public class ArrivalReconciler {
@@ -48,18 +50,20 @@ public class ArrivalReconciler {
 
     private final JdbcTemplate jdbc;
     private final ArrivalService arrivalService;
+    private final TransportHours transportHours;
     private final int lookbackHours;
     private final int graceSeconds;
     private final int batchSize;
     private final int maxBatches;
 
-    public ArrivalReconciler(JdbcTemplate jdbc, ArrivalService arrivalService,
+    public ArrivalReconciler(JdbcTemplate jdbc, ArrivalService arrivalService, TransportHours transportHours,
                              @Value("${projectx.attendance.reconcile.lookback-hours:48}") int lookbackHours,
                              @Value("${projectx.attendance.reconcile.grace-seconds:30}") int graceSeconds,
                              @Value("${projectx.attendance.reconcile.batch-size:200}") int batchSize,
                              @Value("${projectx.attendance.reconcile.max-batches:5}") int maxBatches) {
         this.jdbc = jdbc;
         this.arrivalService = arrivalService;
+        this.transportHours = transportHours;
         this.lookbackHours = lookbackHours;
         this.graceSeconds = graceSeconds;
         this.batchSize = batchSize;
@@ -73,6 +77,9 @@ public class ArrivalReconciler {
     @Scheduled(fixedDelayString = "${projectx.attendance.reconcile.interval-ms:15000}",
             initialDelayString = "${projectx.attendance.reconcile.initial-delay-ms:15000}")
     public void scheduledRun() {
+        if (!transportHours.isActive()) {
+            return;
+        }
         try {
             runOnce();
         } catch (Exception e) {

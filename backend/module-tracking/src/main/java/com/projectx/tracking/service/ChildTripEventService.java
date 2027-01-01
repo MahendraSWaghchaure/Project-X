@@ -5,6 +5,7 @@ import com.projectx.common.events.ChildTripStatusChangedEvent;
 import com.projectx.common.exception.ConflictException;
 import com.projectx.common.exception.ForbiddenOperationException;
 import com.projectx.common.exception.ResourceNotFoundException;
+import com.projectx.common.schedule.TransportHours;
 import com.projectx.common.security.CurrentUserContext;
 import com.projectx.people.domain.Child;
 import com.projectx.people.domain.ParentProfile;
@@ -51,12 +52,14 @@ public class ChildTripEventService {
     private final ApplicationEventPublisher eventPublisher;
     private final ChildQrTokenService childQrTokenService;
     private final GuardianAccessService guardianAccessService;
+    private final TransportHours transportHours;
 
     public ChildTripEventService(TripRepository tripRepository, ChildTripEventRepository childTripEventRepository,
                                   ArrivalOutboxRepository arrivalOutboxRepository, ChildRepository childRepository,
                                   ParentProfileRepository parentProfileRepository,
                                   TripService tripService, ApplicationEventPublisher eventPublisher,
-                                  ChildQrTokenService childQrTokenService, GuardianAccessService guardianAccessService) {
+                                  ChildQrTokenService childQrTokenService, GuardianAccessService guardianAccessService,
+                                  TransportHours transportHours) {
         this.tripRepository = tripRepository;
         this.childTripEventRepository = childTripEventRepository;
         this.arrivalOutboxRepository = arrivalOutboxRepository;
@@ -66,6 +69,7 @@ public class ChildTripEventService {
         this.eventPublisher = eventPublisher;
         this.childQrTokenService = childQrTokenService;
         this.guardianAccessService = guardianAccessService;
+        this.transportHours = transportHours;
     }
 
     public ChildTripEventResponse recordDriverMarkedEvent(Long tripId, Long childId, ChildTripEventType type) {
@@ -133,6 +137,7 @@ public class ChildTripEventService {
         ChildTripEvent event = childTripEventRepository.save(new ChildTripEvent(trip.getId(), childId, type, confirmedByUserId));
         arrivalOutboxRepository.save(new ArrivalOutbox(event.getId(), trip.getId(), childId, trip.getSchoolId(),
                 type.name(), confirmedByUserId, event.getOccurredAt()));
+        transportHours.recordRideActivity();
         eventPublisher.publishEvent(new ChildTripStatusChangedEvent(
                 trip.getId(), childId, trip.getSchoolId(), type, confirmedByUserId, event.getOccurredAt()));
         return ChildTripEventResponse.from(event);

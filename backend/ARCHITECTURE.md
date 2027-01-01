@@ -241,7 +241,25 @@ number on the school's record, and nothing about a child is returned before that
   rejection sends it back to `NEEDS_ROUTE`, because it is about the bus, not the family.
 - `guardian_consent_at` on the request records that the parent agreed. The home address and position go to the school only.
 
-## 10. What this document is not
+## 10. Letting the hosted database sleep
+
+Neon's free plan has a monthly allowance of compute hours, and the database only stops counting after
+5 minutes without queries. Anything that polls it around the clock uses the allowance up, so:
+
+- **Frequent jobs** (`ArrivalReconciler`, `DelayMonitorJob`) ask `TransportHours` first. It is active from
+  06:00 to 19:00 India time, Monday to Saturday, and for 10 minutes after a restart, a location report from
+  a bus on a trip, or a driver marking a child. Settings: `projectx.transport-hours.*`
+  (`TRANSPORT_DAYS`, `TRANSPORT_HOURS_START`, `TRANSPORT_HOURS_END`, `TRANSPORT_ACTIVITY_GRACE_MINUTES`).
+- **The connection pool** keeps no idle connections and sends no keepalive.
+- **The container health check** calls `/actuator/health/liveness`, which does not touch the database.
+  Do not point an uptime monitor at `/actuator/health`: that one does.
+
+A new job that runs more often than hourly should ask `TransportHours` too, before it opens a transaction.
+
+**Swaps in at scale:** on a paid or self-hosted Postgres none of this is needed; set
+`DB_POOL_MIN_IDLE=5` to avoid reconnecting after quiet spells.
+
+## 11. What this document is not
 
 None of the above makes a single free-tier VM serve literally millions of concurrent users — that
 requires more compute, more database capacity, and a real message broker, which are hosting-tier

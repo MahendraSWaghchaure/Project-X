@@ -75,7 +75,9 @@ RUN chown projectx:projectx app.jar entrypoint.sh && chmod +x entrypoint.sh
 USER projectx
 
 EXPOSE 8080
+# Liveness only: the full /actuator/health queries the database, and a check every 30 seconds would keep
+# the hosted Postgres awake (and billed) all day. deploy.sh runs the full check once after each deploy.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
-    CMD curl -f http://localhost:8080/actuator/health || exit 1
+    CMD curl -f http://localhost:8080/actuator/health/liveness || exit 1
 
 ENTRYPOINT ["/app/entrypoint.sh"]

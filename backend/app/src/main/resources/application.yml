@@ -14,7 +14,11 @@ spring:
       # Postgres's own default max_connections=100 ceiling, even with headroom for the fact this
       # is one instance today but the number should stay reasonable if that ever changes.
       maximum-pool-size: ${DB_POOL_MAX_SIZE:25}
-      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      # The hosted Postgres (Neon) bills by the hour it is awake and sleeps after 5 quiet minutes. Holding
+      # no idle connections and sending no keepalive (Hikari's default is every 2 minutes) lets it sleep.
+      minimum-idle: ${DB_POOL_MIN_IDLE:0}
+      idle-timeout: ${DB_POOL_IDLE_TIMEOUT_MS:120000}
+      keepalive-time: ${DB_POOL_KEEPALIVE_MS:0}
       connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:10000}
       # Logs a warning (not a failure) if a connection is held longer than this without being
       # returned to the pool - the standard way to catch a leaked/forgotten connection in dev
@@ -112,6 +116,14 @@ management:
       enabled: false
 
 projectx:
+  # When the frequent background jobs may query the database (India time) - see TransportHours.
+  transport-hours:
+    days: ${TRANSPORT_DAYS:MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY,SATURDAY}
+    start: "${TRANSPORT_HOURS_START:06:00}"
+    end: "${TRANSPORT_HOURS_END:19:00}"
+    # Outside those hours the jobs still run for this long after a bus reports in or a driver marks a child.
+    activity-grace-minutes: ${TRANSPORT_ACTIVITY_GRACE_MINUTES:10}
+
   # Public origin of the web app, used to build links in emails/SMS (password reset, guardian consent).
   frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
   people:
